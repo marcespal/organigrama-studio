@@ -284,7 +284,10 @@ el módulo va incrustado en el archivo, así que sigue siendo un solo HTML.
   mientras no haya archivo.
 - **Archivo vinculado** (en Chrome o Edge): eliges tu `.org.json` y a partir de ahí cada cambio se
   escribe también en el disco. Al recargar la página el navegador pide permiso otra vez: por eso
-  el botón pasa a `Reconectar`. Si el archivo coincide con la pantalla, reconecta sin preguntar. Es lo que sobrevive a que se borren los datos del
+  el botón pasa a `Reconectar`. Si el archivo coincide con la pantalla, reconecta sin preguntar.
+  Si no coincide, pregunta con tres botones: *Cargar el archivo*, *Sobrescribirlo con lo de
+  pantalla* o *No vincular* (cerrar el aviso equivale a no vincular). `Abrir`, `Nuevo` y `Ejemplo`
+  desvinculan primero el archivo, que queda intacto. Es lo que sobrevive a que se borren los datos del
   navegador o a que muevas la herramienta de carpeta — el caso en el que `localStorage` desaparece
   sin que nada falle visiblemente.
 - **Respaldos**: las 3 versiones anteriores a cada escritura, en IndexedDB, restaurables desde el

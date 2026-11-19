@@ -333,7 +333,8 @@ function _crash(){
 
 /* ============================== UTILIDADES =============================== */
 const $ = s => document.querySelector(s);
-const esc = t => String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+/* escapa las dos comillas: lo que sale de aquí también va a parar a atributos */
+const esc = t => String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 const uid = () => "n" + Math.random().toString(36).slice(2,9);
 const clone = o => JSON.parse(JSON.stringify(o));
 const hoy = () => new Date().toISOString().slice(0,10);
@@ -418,10 +419,14 @@ const reasignadaEn = (n, y) => { y = (y == null ? anioAct() : y);
   return !!(n.parentAnio && n.parentAnio[String(y)] && S.nodes[n.parentAnio[String(y)]] && y > anioBase()); };
 const aniosReasignada = n => Object.keys(n.parentAnio || {}).map(Number).sort((a,b)=>a-b)
   .filter(a => n.parentAnio[String(a)] && S.nodes[n.parentAnio[String(a)]]);
-/* ¿la unidad y todos sus jefes de ese año existen? */
+/* ¿la unidad y todos sus jefes de ese año existen? Un ciclo de jefes nunca
+   llega al órgano máximo: esa cadena no se ve, y se corta al repetir */
 function visibleEn(id, y){
-  let cur = id, g = 0;
-  while(cur && g++ < 90){
+  let cur = id;
+  const vis = {};
+  while(cur){
+    if(vis[cur]) return false;
+    vis[cur] = 1;
     const n = S.nodes[cur];
     if(!n) return false;
     if(n.desde != null && n.desde !== "" && y < +n.desde) return false;
@@ -554,9 +559,10 @@ function colorDe(id){
   return a ? a.areaColor : null;
 }
 function areaDe(id){
-  let cur = id, g = 0;
-  const y = anioAct();
-  while(cur && g++ < 80){
+  let cur = id;
+  const y = anioAct(), vis = {};
+  while(cur && !vis[cur]){          /* un ciclo de jefes no da vueltas */
+    vis[cur] = 1;
     const n = S.nodes[cur];
     if(!n) break;
     if(n.areaColor) return n;
@@ -618,7 +624,7 @@ function hijosTodoAnio(id){
     || Object.keys(n.parentAnio || {}).some(k => n.parentAnio[k] === id));
 }
 function descendientesTodos(id, acc, vis){
-  acc = acc || []; vis = vis || {};
+  acc = acc || []; vis = vis || { [id]:1 };   /* con un ciclo, no es su propia dependencia */
   hijosTodoAnio(id).forEach(k => {
     if(vis[k.id]) return;
     vis[k.id] = 1; acc.push(k.id); descendientesTodos(k.id, acc, vis);
@@ -628,10 +634,24 @@ function descendientesTodos(id, acc, vis){
 /* las que se dibujan: solo las que existen en el año activo */
 const kidsTree = id => kidsAll(id).filter(n => TIPOS[n.tipo].arbol && visibleEn(n.id, anioAct()));
 const kidsSide = id => kidsAll(id).filter(n => !TIPOS[n.tipo].arbol && visibleEn(n.id, anioAct()));
-function descendientes(id, acc){
-  acc = acc || [];
-  kidsAll(id).forEach(k => { acc.push(k.id); descendientes(k.id, acc); });
+function descendientes(id, acc, vis){
+  acc = acc || []; vis = vis || { [id]:1 };   /* visitados: un ciclo de jefes no recursa sin fin */
+  kidsAll(id).forEach(k => {
+    if(vis[k.id]) return;
+    vis[k.id] = 1; acc.push(k.id); descendientes(k.id, acc, vis);
+  });
   return acc;
+}
+/* ¿la cadena de jefes de ese año vuelve a la unidad? */
+function cicloEn(id, a){
+  const vis = {};
+  let cur = padreEn(id, a);
+  while(cur && !vis[cur]){
+    if(cur === id) return true;
+    vis[cur] = 1;
+    cur = padreEn(cur, a);
+  }
+  return false;
 }
 function normalizarOrden(pid){
   kidsAll(pid).forEach((n,i) => { n.ord = i; });
@@ -956,7 +976,7 @@ function trazo(rel, nuevo){
   const w = Math.max(.8, +(g * r.w * (nuevo ? 1.25 : 1)).toFixed(2));
   const dash = r.dash ? ` stroke-dasharray="${r.dash}"` : "";
   const col = nuevo ? S.cfg.colNuevoBorde : S.cfg.colMando;
-  return ` stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"${dash}`;
+  return ` stroke="${esc(col)}" stroke-width="${w}" fill="none" stroke-linecap="butt"${dash}`;
 }
 /* ¿la unión con su jefe es nueva este año? (cargo nuevo o reasignado) */
 function unionNueva(n){
@@ -1086,8 +1106,8 @@ function nodosSVG(){
     const renom = c.verCrecimiento && anioPrev() != null && renombradaEn(n);
     const mot = motivosCambio(n);
     const ayuda = mot.length ? `<title>${esc("Marcado por cambios frente a " + anioPrev() + ":\n\u2022 " + mot.join("\n\u2022 "))}</title>` : "";
-    out += `<g class="${cls}" data-id="${id}">` + ayuda
-      + `<rect class="bx${nueva ? " nv" : renom ? " rn" : ""}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${c.r}" fill="${fill}"/>`
+    out += `<g class="${cls}" data-id="${esc(id)}">` + ayuda
+      + `<rect class="bx${nueva ? " nv" : renom ? " rn" : ""}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${c.r}" fill="${esc(fill)}"/>`
       + txt + sel2
       + `<rect class="selr" x="${p.x-4}" y="${p.y-4}" width="${p.w+8}" height="${p.h+8}" rx="${c.r+2}"/>`
       + `</g>`;
@@ -1113,7 +1133,7 @@ function cajetinSVG(){
         out += `<text class="cv2" x="${RES.x+8}" y="${y}"${neg}>${esc(f.k)}</text>`
              + `<text class="cv" x="${RES.x+RES.w-38}" y="${y}"${neg}>${esc(f.v)}</text>`
              + (f.p ? `<text class="cv" x="${RES.x+RES.w-8}" y="${y}"${neg}>${esc(f.p)}</text>` : "");
-        if(f.t === "t") out += `<path d="M${RES.x+8} ${y-11} H${RES.x+RES.w-8}" stroke="${S.cfg.colBorde}" stroke-width=".8" fill="none"/>`;
+        if(f.t === "t") out += `<path d="M${RES.x+8} ${y-11} H${RES.x+RES.w-8}" stroke="${esc(S.cfg.colBorde)}" stroke-width=".8" fill="none"/>`;
       }
     });
     out += `</g>`;
@@ -1157,11 +1177,11 @@ function cajetinSVG(){
       const y = LEY.y + 30 + LEY.rels.length*17 + (LEY.nota ? 30 : 0) + 4;
       out += selloSVG(LEY.x+8, y-8, "+n", "nv")
            + `<text class="cv2" x="${LEY.x+60}" y="${y+3.5}">Personas que se suman en ${anioAct()}</text>`
-           + `<rect x="${LEY.x+8}" y="${y+8}" width="44" height="12" rx="2" fill="none" stroke="${S.cfg.colNuevoBorde}" stroke-width="2.4"/>`
+           + `<rect x="${LEY.x+8}" y="${y+8}" width="44" height="12" rx="2" fill="none" stroke="${esc(S.cfg.colNuevoBorde)}" stroke-width="2.4"/>`
            + `<text class="cv2" x="${LEY.x+60}" y="${y+18.5}">Cargo nuevo en ${anioAct()}</text>`
            + `<path d="M${LEY.x+8} ${y+30} H${LEY.x+52}"${trazo("mando", true)}/>`
            + `<text class="cv2" x="${LEY.x+60}" y="${y+33.5}">Cambia de dependencia en ${anioAct()}</text>`
-           + `<rect x="${LEY.x+8}" y="${y+40}" width="44" height="12" rx="2" fill="none" stroke="${S.cfg.colNuevoBorde}" stroke-width="2.4" stroke-dasharray="7 4"/>`
+           + `<rect x="${LEY.x+8}" y="${y+40}" width="44" height="12" rx="2" fill="none" stroke="${esc(S.cfg.colNuevoBorde)}" stroke-width="2.4" stroke-dasharray="7 4"/>`
            + `<text class="cv2" x="${LEY.x+60}" y="${y+50.5}">Cambia de nombre en ${anioAct()}</text>`;
     }
     if(LEY.areas && LEY.areas.length){
@@ -1169,7 +1189,7 @@ function cajetinSVG(){
       out += `<text class="ck" x="${LEY.x+8}" y="${y}">ÁREAS</text>`;
       LEY.areas.forEach((n,i) => {
         const yy = y + 15 + i*15;
-        out += `<rect x="${LEY.x+8}" y="${yy-9}" width="44" height="11" rx="2" fill="${n.areaColor}" stroke="${S.cfg.colBorde}" stroke-width=".7"/>`
+        out += `<rect x="${LEY.x+8}" y="${yy-9}" width="44" height="11" rx="2" fill="${esc(n.areaColor)}" stroke="${esc(S.cfg.colBorde)}" stroke-width=".7"/>`
              + `<text class="cv2" x="${LEY.x+60}" y="${yy}">${esc(nomAnio(n) || "(sin nombre)")}</text>`;
       });
     }
@@ -1183,9 +1203,12 @@ function mezcla(hex, con, k){
   const a = p(hex), b = p(con);
   return "#" + a.map((v,i) => Math.round(v*(1-k) + b[i]*k).toString(16).padStart(2,"0")).join("");
 }
+/* .selr es el marco de selección y no lleva fill: sin su regla, el SVG
+   exportado (que no tiene el CSS de la página) lo rellena de negro */
 function svgCSS(){
   const c = S.cfg;
-  return `.nd .bx{stroke:${c.colBorde};stroke-width:1.3}
+  return `.nd .selr{fill:none;stroke:none}
+.nd .bx{stroke:${c.colBorde};stroke-width:1.3}
 .nd text.t{font:600 ${c.fs}px "Segoe UI",system-ui,Arial,sans-serif;fill:${c.colTexto};text-anchor:middle}
 .nd text.c{font:400 ${c.fsc}px "Segoe UI",system-ui,Arial,sans-serif;fill:${mezcla(c.colTexto,"#ffffff",.35)};text-anchor:middle}
 .nd text.c.fn{text-anchor:start}
@@ -1225,14 +1248,20 @@ function renderCanvas(){
   $("#hud").innerHTML = `${nn} unidades · ${prof} niveles · ${S.cfg.modo === "vertical" ? "vertical" : "horizontal"}`;
 }
 function svgString(){
-  layout();
-  const b = bboxTotal(), pad = 26;
-  const w = Math.ceil(b.w + pad*2), h = Math.ceil(b.h + pad*2);
-  const vb = `${(b.x-pad).toFixed(1)} ${(b.y-pad).toFixed(1)} ${w} ${h}`;
-  return { w, h, svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb}">`
-    + `<style>${svgCSS()}</style>`
-    + `<rect x="${(b.x-pad).toFixed(1)}" y="${(b.y-pad).toFixed(1)}" width="${w}" height="${h}" fill="${S.cfg.colLienzo}"/>`
-    + mundoSVG() + `</svg>` };
+  /* lo exportado sale sin selección: al imprimir, el CSS de la página
+     dibujaría el marco punteado de la caja elegida */
+  const guarda = sel;
+  sel = null;
+  try {
+    layout();
+    const b = bboxTotal(), pad = 26;
+    const w = Math.ceil(b.w + pad*2), h = Math.ceil(b.h + pad*2);
+    const vb = `${(b.x-pad).toFixed(1)} ${(b.y-pad).toFixed(1)} ${w} ${h}`;
+    return { w, h, svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb}">`
+      + `<style>${svgCSS()}</style>`
+      + `<rect x="${(b.x-pad).toFixed(1)}" y="${(b.y-pad).toFixed(1)}" width="${w}" height="${h}" fill="${esc(S.cfg.colLienzo)}"/>`
+      + mundoSVG() + `</svg>` };
+  } finally { sel = guarda; }
 }
 
 /* ============================== AUDITORÍA ================================
@@ -1257,6 +1286,11 @@ function auditar(){
   const vivos = nodos.filter(n => visibleEn(n.id, anioAct()));
   const sinNombre = vivos.filter(n => !nomAnio(n).trim()).length;
   if(sinNombre) E(`${sinNombre} unidad(es) sin nombre. El criterio de precisión exige definir todas las unidades con exactitud.`);
+  /* un ciclo de jefes no llega al órgano máximo: sin este aviso esas cajas
+     desaparecerían del dibujo sin explicación */
+  const enCiclo = nodos.filter(n => cicloEn(n.id, anioAct()));
+  if(enCiclo.length) E(`${enCiclo.length} unidad(es) dependen unas de otras en círculo en ${anioAct()}
+    (${enCiclo.slice(0,3).map(n => esc(nomAnio(n))).join(", ")}) y no se dibujan. Asígnales jefe desde un año en que se vean.`);
 
   /* solo es ambiguo si dos unidades con el mismo nombre dependen del mismo jefe;
      que "Preparador Físico" se repita en varios equipos es correcto */
@@ -1383,7 +1417,7 @@ function renderNode(){
   const padreHoy = padreEn(sel, anioAct());
   const jefes = Object.values(S.nodes)
     .filter(x => x.id !== sel && descendientes(sel).indexOf(x.id) < 0)
-    .map(x => `<option value="${x.id}"${x.id===padreHoy?" selected":""}>${esc(nomAnio(x)||"(sin nombre)")}</option>`).join("");
+    .map(x => `<option value="${esc(x.id)}"${x.id===padreHoy?" selected":""}>${esc(nomAnio(x)||"(sin nombre)")}</option>`).join("");
   const reas = aniosReasignada(n);
   box.innerHTML = `<div id="ndTitle"><span>Unidad</span><em>nivel ${p.d+1}</em></div>
     <div class="f wide"><label>Nombre de la unidad${aniosOrd().length > 1 ? " en " + anioAct() : ""}</label><input id="fTit" value="${esc(nomAnio(n))}">${
@@ -1432,9 +1466,9 @@ function renderNode(){
       [["0","Alineado con sus pares"],["1","1 paso abajo"],["2","2 pasos abajo"],["3","3 pasos"],["4","4 pasos"]]
       .map(o => `<option value="${o[0]}"${desnivelDe(sel)===+o[0]?" selected":""}>${o[1]}</option>`).join("")
     }</select></div>` : "" }
-    <div class="f"><label>Color de esta caja</label><input type="color" id="fColor" value="${n.color || S.cfg.colFondo}"></div>
+    <div class="f"><label>Color de esta caja</label><input type="color" id="fColor" value="${esc(n.color || S.cfg.colFondo)}"></div>
     ${ n.color ? `<div class="btnrow"><button class="b" id="btNoColor">Quitar color propio</button></div>` : "" }
-    <div class="f"><label>Color del área</label><input type="color" id="fArea" value="${n.areaColor || colorDe(sel) || S.cfg.colFondo}"></div>
+    <div class="f"><label>Color del área</label><input type="color" id="fArea" value="${esc(n.areaColor || colorDe(sel) || S.cfg.colFondo)}"></div>
     ${ n.areaColor ? `<div class="btnrow"><button class="b" id="btNoArea">Quitar el área</button></div>`
       : (areaDe(sel) ? `<p class="hint" style="margin:0 0 6px">Hereda el color del área <b>${esc(nomAnio(areaDe(sel)))}</b>.</p>` : "") }
     <div class="f wide"><label>Funciones (una por línea)</label><textarea id="fFun" rows="3">${esc((n.funciones||[]).join("\n"))}</textarea></div>
@@ -1529,13 +1563,13 @@ function renderPres(){
     <div class="f"><label>Disposición</label><select id="pModo">
       <option value="vertical"${c.modo==="vertical"?" selected":""}>Vertical</option>
       <option value="horizontal"${c.modo==="horizontal"?" selected":""}>Horizontal</option></select></div>
-    <div class="f"><label>Ancho de caja</label><input type="number" id="pW" min="110" max="360" step="2" value="${c.w}"></div>
-    <div class="f"><label>Alto de caja</label><input type="number" id="pH" min="34" max="220" step="2" value="${c.h}"></div>
-    <div class="f"><label>Separación entre hermanas</label><input type="number" id="pGH" min="8" max="90" step="2" value="${c.gapH}"></div>
-    <div class="f"><label>Separación entre niveles</label><input type="number" id="pGN" min="30" max="180" step="2" value="${c.gapN}"></div>
-    <div class="f"><label>Grosor línea de mando</label><input type="number" id="pG" min="1" max="5" step=".2" value="${c.g}"></div>
-    <div class="f"><label>Paso del escalonado</label><input type="number" id="pDes" min="8" max="60" step="2" value="${c.pasoDesnivel}"></div>
-    <div class="f"><label>Tamaño de letra</label><input type="number" id="pFS" min="8" max="20" step=".5" value="${c.fs}"></div>
+    <div class="f"><label>Ancho de caja</label><input type="number" id="pW" min="110" max="360" step="2" value="${esc(c.w)}"></div>
+    <div class="f"><label>Alto de caja</label><input type="number" id="pH" min="34" max="220" step="2" value="${esc(c.h)}"></div>
+    <div class="f"><label>Separación entre hermanas</label><input type="number" id="pGH" min="8" max="90" step="2" value="${esc(c.gapH)}"></div>
+    <div class="f"><label>Separación entre niveles</label><input type="number" id="pGN" min="30" max="180" step="2" value="${esc(c.gapN)}"></div>
+    <div class="f"><label>Grosor línea de mando</label><input type="number" id="pG" min="1" max="5" step=".2" value="${esc(c.g)}"></div>
+    <div class="f"><label>Paso del escalonado</label><input type="number" id="pDes" min="8" max="60" step="2" value="${esc(c.pasoDesnivel)}"></div>
+    <div class="f"><label>Tamaño de letra</label><input type="number" id="pFS" min="8" max="20" step=".5" value="${esc(c.fs)}"></div>
     <div class="f chk"><input type="checkbox" id="pTitular"${c.verTitular?" checked":""}><label>Mostrar titular / cargo</label></div>
     <div class="f chk"><input type="checkbox" id="pFun"${c.verFunciones?" checked":""}><label>Mostrar funciones (organigrama funcional)</label></div>
     <div class="f chk"><input type="checkbox" id="pTint"${c.tintarStaff?" checked":""}><label>Tono distinto en asesorías</label></div>
@@ -1578,16 +1612,16 @@ function renderColor(){
   const c = S.cfg;
   $("#secColor").innerHTML = `<h3>Colores</h3>
     <div class="f tri" style="grid-template-columns:1fr 1fr">${Object.keys(PALETAS).map(k => `<button class="b" data-pal="${k}">${k}</button>`).join("")}</div>
-    <div class="f"><label>Fondo de caja</label><input type="color" id="cF" value="${c.colFondo}"></div>
-    <div class="f"><label>Borde de caja</label><input type="color" id="cB" value="${c.colBorde}"></div>
-    <div class="f"><label>Texto</label><input type="color" id="cT" value="${c.colTexto}"></div>
-    <div class="f"><label>Líneas</label><input type="color" id="cM" value="${c.colMando}"></div>
-    <div class="f"><label>Fondo del lienzo</label><input type="color" id="cL" value="${c.colLienzo}"></div>
+    <div class="f"><label>Fondo de caja</label><input type="color" id="cF" value="${esc(c.colFondo)}"></div>
+    <div class="f"><label>Borde de caja</label><input type="color" id="cB" value="${esc(c.colBorde)}"></div>
+    <div class="f"><label>Texto</label><input type="color" id="cT" value="${esc(c.colTexto)}"></div>
+    <div class="f"><label>Líneas</label><input type="color" id="cM" value="${esc(c.colMando)}"></div>
+    <div class="f"><label>Fondo del lienzo</label><input type="color" id="cL" value="${esc(c.colLienzo)}"></div>
     <div class="f chk"><input type="checkbox" id="cN"${c.porNivel?" checked":""}><label>Color por nivel jerárquico</label></div>
     ${ c.porNivel ? `<div class="f tri" style="margin-top:4px">${c.nivel.slice(0,3).map((v,i)=>
-        `<input type="color" data-niv="${i}" value="${v}" title="Nivel ${i+1}">`).join("")}</div>
+        `<input type="color" data-niv="${i}" value="${esc(v)}" title="Nivel ${i+1}">`).join("")}</div>
       <div class="f tri">${c.nivel.slice(3,6).map((v,i)=>
-        `<input type="color" data-niv="${i+3}" value="${v}" title="Nivel ${i+4}">`).join("")}</div>` : "" }
+        `<input type="color" data-niv="${i+3}" value="${esc(v)}" title="Nivel ${i+4}">`).join("")}</div>` : "" }
     <div class="f chk"><input type="checkbox" id="cU"${c.uniformidad?" checked":""}><label>Candado de uniformidad</label></div>
     <p class="hint">El candado no bloquea nada: avisa en el panel de normativa cuando una caja rompe la homogeneidad.</p>`;
   document.querySelectorAll("[data-pal]").forEach(b => b.onclick = () => {
@@ -1633,7 +1667,7 @@ function renderPlaza(){
     } title="${(anioAct()===A[0]||anioAct()===A[A.length-1])?"Quita "+anioAct()+" del plan":"Solo se puede quitar el primer o el último año. Para quedarte con uno, usa Partir de "+anioAct()}">Quitar ${anioAct()}</button>
       <button class="b" id="zPartir" title="Organigrama nuevo solo con ${anioAct()}, sin tocar el archivo actual">Partir de ${anioAct()}</button></div>`:""}
     ${A.length>1?`<div class="f chk"><input type="checkbox" id="zCrec"${c.verCrecimiento?" checked":""}><label>Resaltar crecimiento del año</label></div>
-      <div class="f"><label>Color del resalte</label><input type="color" id="zColNvo" value="${c.colNuevoBorde}"></div>`:""}
+      <div class="f"><label>Color del resalte</label><input type="color" id="zColNvo" value="${esc(c.colNuevoBorde)}"></div>`:""}
     <div class="f chk"><input type="checkbox" id="zPl"${c.verPlazas?" checked":""}><label>Mostrar n.º de personas en las cajas</label></div>
     <div class="f chk"><input type="checkbox" id="zAc"${c.verAcumulado?" checked":""}><label>Mostrar total acumulado por área (Σ)</label></div>
     <div class="f chk"><input type="checkbox" id="zRe"${c.verResumen?" checked":""}><label>Incluir cuadro resumen en el gráfico</label></div>
@@ -1736,7 +1770,13 @@ function quitarAnioActual(){
     /* el siguiente pasa a ser base: su valor deja plazasAnio y vuelve a personas,
        que es donde vive el año base. Se calcula ANTES de cambiar la lista. */
     const nb = quedan[0];
+    /* el jefe que cada unidad tiene en nb pasa a ser su jefe base: si no, al
+       borrar las reasignaciones de nb volvería al jefe del año que se quita */
+    const jefeNb = {};
+    Object.values(S.nodes).forEach(n => { jefeNb[n.id] = padreEn(n.id, nb); });
     Object.values(S.nodes).forEach(n => {
+      const j = jefeNb[n.id];
+      if(n.parent && j && j !== n.id && S.nodes[j]) n.parent = j;
       const v = plazasEn(n, nb);
       n.personas = (v === null ? null : v);
       if(n.plazasAnio) Object.keys(n.plazasAnio).forEach(k => { if(+k <= nb) delete n.plazasAnio[k]; });
@@ -1976,15 +2016,10 @@ function mover(dir){
   const a = h[i].ord; h[i].ord = h[j].ord; h[j].ord = a;
   refresh();
 }
-function reasignar(id, nuevoPadre){
-  const n = S.nodes[id];
-  if(!n || id === nuevoPadre || !S.nodes[nuevoPadre]) return;
-  if(!n.parent) { status("El órgano máximo no puede depender de otra unidad"); return; }
-  if(descendientes(id).indexOf(nuevoPadre) >= 0) { status("No se puede colgar una unidad de su propia dependencia"); return; }
-  const y = anioAct(), viejo = padreEn(id, y);
-  if(viejo === nuevoPadre) return;
-  const s = anioSig(y), jefeSig = s != null ? padreEn(id, s) : null;
-  snap();
+/* Cambia el jefe en el año y: en el año base es un cambio estructural; en
+   otro, una reorganización desde ese año. */
+function fijarJefe(n, y, nuevoPadre){
+  const s = anioSig(y), jefeSig = s != null ? padreEn(n.id, s) : null;
   if(y === anioBase()){
     n.parent = nuevoPadre;                       /* cambio estructural, todos los años */
     Object.keys(n.parentAnio || {}).forEach(k => { if(n.parentAnio[k] === nuevoPadre) delete n.parentAnio[k]; });
@@ -1992,10 +2027,42 @@ function reasignar(id, nuevoPadre){
     if(!n.parentAnio) n.parentAnio = {};
     n.parentAnio[String(y)] = nuevoPadre;        /* reorganización a partir de ese año */
   }
-  if(s != null && esHistorico(y) && padreEn(id, s) !== jefeSig){
+  if(s != null && esHistorico(y) && padreEn(n.id, s) !== jefeSig){
     if(!n.parentAnio) n.parentAnio = {};
     n.parentAnio[String(s)] = jefeSig;           /* el año siguiente conserva su jefe */
   }
+}
+/* Primer año en que la unidad quedaría colgando de sí misma. Se revisan
+   todos los años que el cambio alcanza: el desplegable y el arrastre solo
+   ven los descendientes del año activo, y un cambio en el base vale para todos. */
+function anioConCiclo(id, desde){
+  const A = desde === anioBase() ? aniosOrd() : aniosOrd().filter(a => a >= desde);
+  const a = A.find(x => cicloEn(id, x));
+  return a === undefined ? null : a;
+}
+function reasignar(id, nuevoPadre){
+  const n = S.nodes[id];
+  /* al rechazar se repinta: el desplegable seguiría mostrando lo elegido y el
+     arrastre dejaría la caja tenue */
+  const rechazar = t => { status(t); renderCanvas(); renderNode(); };
+  if(!n || id === nuevoPadre || !S.nodes[nuevoPadre]) return;
+  if(!n.parent) { rechazar("El órgano máximo no puede depender de otra unidad"); return; }
+  const y = anioAct(), viejo = padreEn(id, y);
+  if(viejo === nuevoPadre) return;
+  const s = anioSig(y);
+  /* se prueba el cambio y se deshace: así el control mira exactamente los
+     años en que el nuevo jefe rige */
+  const antes = { parent:n.parent, parentAnio:clone(n.parentAnio || {}) };
+  fijarJefe(n, y, nuevoPadre);
+  const ciclo = anioConCiclo(id, y);
+  n.parent = antes.parent; n.parentAnio = antes.parentAnio;
+  if(ciclo !== null){
+    rechazar(`No se puede: "${nomAnio(S.nodes[nuevoPadre])}" depende de "${nomAnio(n)}"`
+      + (aniosOrd().length > 1 ? " en " + ciclo : "") + ". Una unidad no puede colgar de su propia dependencia");
+    return;
+  }
+  snap();
+  fijarJefe(n, y, nuevoPadre);
   n.ord = kidsAll(nuevoPadre).length;
   normalizarOrden(viejo); normalizarOrden(nuevoPadre);
   refresh();
@@ -2049,17 +2116,30 @@ async function guardarAhora(){
   }
   guardarJSON();     /* sin acceso a archivos (Firefox, Safari): solo queda descargar */
 }
-function abrirJSON(txt){
-  try {
-    const d = JSON.parse(txt);
-    if(!d || !d.nodes || !d.root) throw new Error("formato");
-    S = Object.assign(blankState(), d);
-    S.cfg = Object.assign(blankState().cfg, d.cfg || {});
-    S.meta = Object.assign(blankState().meta, d.meta || {});
-    S.rel = d.rel || [];
-    sel = null; undoStack = []; redoStack = [];
-    refresh(); fitView(); status("Organigrama cargado");
-  } catch(e){ alert("El archivo no es un organigrama válido (.org.json)."); }
+/* Nuevo, Ejemplo y Abrir cambian de organigrama: el archivo vinculado (o el
+   recordado que espera permiso) deja de corresponder a la pantalla. Se suelta
+   ANTES de reemplazarla: el siguiente autoguardado escribiría encima. */
+async function soltarArchivo(){
+  const h = PS.archivo() || PS.pendiente();
+  if(!h) return "";
+  await PS.desvincular();
+  pintarPildora("Sin archivo vinculado", "");
+  return h.name;
+}
+const soltadoTxt = nom => nom ? ". " + nom + " se desvinculó y quedó intacto" : "";
+/* Se valida antes de tocar nada: un archivo que no sirve no suelta el vinculado */
+async function abrirJSON(txt){
+  let d;
+  try { d = sanearEstado(JSON.parse(txt)); }
+  catch(e){
+    alert("El archivo no es un organigrama válido (.org.json)."
+      + (e instanceof SyntaxError ? "" : "\n\nMotivo: " + e.message + "."));
+    return;
+  }
+  const suelto = await soltarArchivo();
+  aplicarEstado(d);
+  sel = null;
+  refresh(); fitView(); status("Organigrama cargado" + soltadoTxt(suelto));
 }
 function exportSVG(){
   bajar(slug() + ".svg", new Blob([svgString().svg], { type:"image/svg+xml;charset=utf-8" }));
@@ -2157,7 +2237,7 @@ function normativaHTML(){
     <div class="scat">Tipos de relación y su trazo</div><div class="simg">`;
   Object.keys(RELS).forEach(k => {
     const tipo = Object.keys(TIPOS).filter(t => TIPOS[t].rel === k).map(t => TIPOS[t].nom).join(" · ");
-    h += `<div class="sitem"><div style="color:${S.cfg.colMando}">${muestra(k)}</div>
+    h += `<div class="sitem"><div style="color:${esc(S.cfg.colMando)}">${muestra(k)}</div>
       <div><b>${RELS[k].nom}</b><p>${esc(tipo || "Integración de actividades entre unidades para lograr unidad de acción.")}</p></div></div>`;
   });
   h += `</div><div class="scat">Clasificación</div><div class="abox">
@@ -2296,21 +2376,30 @@ function initEventos(){
   }, { passive:false });
 
   document.addEventListener("keydown", ev => {
-    const t = ev.target.tagName;
-    if(t === "INPUT" || t === "TEXTAREA" || t === "SELECT"){
-      if(ev.key === "Escape") ev.target.blur();
+    const k = ev.key, el = ev.target, t = el.tagName;
+    const ctrlS = ev.ctrlKey && (k === "s" || k === "S");
+    /* con un aviso abierto el teclado es del aviso: Escape lo cierra y ningún
+       atajo crea, borra ni deshace nada detrás de él */
+    if($("#ovl")){
+      if(k === "Escape"){ ev.preventDefault(); closeModal(); }
+      else if(ctrlS) ev.preventDefault();          /* tampoco el "Guardar página" del navegador */
       return;
     }
-    if(ev.ctrlKey && (ev.key === "z" || ev.key === "Z")){ ev.preventDefault(); undo(); return; }
-    if(ev.ctrlKey && (ev.key === "y" || ev.key === "Y")){ ev.preventDefault(); redo(); return; }
-    if(ev.ctrlKey && (ev.key === "s" || ev.key === "S")){ ev.preventDefault(); guardarAhora(); return; }
-    if(ev.key === "Delete"){ ev.preventDefault(); borrar(); return; }
-    if(ev.key === "Tab"){ ev.preventDefault(); agregar("linea", false); return; }
-    if(ev.key === "Enter"){ ev.preventDefault(); agregar("linea", true); return; }
-    if(ev.key === "Escape"){
-      if($("#ovl")) { closeModal(); return; }
-      setCoord(false); sel = null; refresh();
+    /* Ctrl+S guarda también desde un campo: el cambio ya está aplicado */
+    if(ctrlS){ ev.preventDefault(); guardarAhora(); return; }
+    if(t === "INPUT" || t === "TEXTAREA" || t === "SELECT"){
+      if(k === "Escape") el.blur();
+      return;
     }
+    if(ev.ctrlKey && (k === "z" || k === "Z")){ ev.preventDefault(); undo(); return; }
+    if(ev.ctrlKey && (k === "y" || k === "Y")){ ev.preventDefault(); redo(); return; }
+    if(k === "Escape"){ setCoord(false); sel = null; refresh(); return; }
+    /* Tab, Enter y Supr son del lienzo: sobre un botón o un enlace hacen lo
+       suyo (moverse, pulsarlo), no crear ni borrar cajas */
+    if(t === "BUTTON" || t === "A" || el.isContentEditable) return;
+    if(k === "Delete"){ ev.preventDefault(); borrar(); return; }
+    if(k === "Tab"){ ev.preventDefault(); agregar("linea", false); return; }
+    if(k === "Enter"){ ev.preventDefault(); agregar("linea", true); return; }
   });
   window.addEventListener("resize", () => renderCanvas());
   setInterval(() => { if(Date.now() - _lastGate > 60000){ _lastGate = Date.now(); _gate(); } }, 15000);
@@ -2409,6 +2498,16 @@ function crearPersistencia(cfg) {
     aviso:  (titulo, html) => global.alert(titulo),
     marcar: (texto, tono) => {},       // píldora de estado de tu interfaz
     render: () => {},                  // repintar tras desvincular o cargar
+
+    /* decidirVinculo(resumen, nombre) -> Promise<"cargar"|"sobrescribir"|"cancelar">
+       Qué hacer al vincular un archivo con contenido distinto del de pantalla.
+       El confirm() de aquí solo tiene dos salidas y Cancelar sobrescribe:
+       ponle una capa con tres, donde cerrarla sea "cancelar". */
+    decidirVinculo: (resumen, nombre) => Promise.resolve(global.confirm(
+      "El archivo contiene " + resumen + ".\n\n" +
+      "Aceptar: cargar el archivo y reemplazar lo que tienes en pantalla.\n" +
+      "Cancelar: conservar lo de pantalla y sobrescribir el archivo con ello.")
+      ? "cargar" : "sobrescribir"),
 
     /* Opcional: devuelve la firma de contenido con la que se compara un
        respaldo contra el anterior. Úsala para excluir marcas de hora, para que
@@ -2557,22 +2656,27 @@ function crearPersistencia(cfg) {
      archivo no se pierde. Se paga una lectura extra solo en el caso raro
      (pantalla vacía), no en el camino normal. */
   async function guardarArchivo() {
-    if (!fileHandle) return false;
+    /* Destino y contenido se fijan al pedir el guardado, antes de esperar
+       nada: si mientras tanto se desvincula y la pantalla cambia, a este
+       archivo va lo que había, nunca el organigrama nuevo. */
+    const h = fileHandle;
+    if (!h) return false;
+    const vacio = C.estadoVacio(), txt = JSON.stringify(C.estado(), null, 2);
 
-    if (C.estadoVacio()) {
+    if (vacio) {
       let d = null, fallo = false;
-      try { d = await leerJSONde(fileHandle); } catch (e) { fallo = true; }
+      try { d = await leerJSONde(h); } catch (e) { fallo = true; }
 
       if (fallo) {
         C.aviso("No se escribió el archivo",
-          "No se pudo leer <b>" + esc(fileHandle.name) + "</b> y en pantalla no hay " +
+          "No se pudo leer <b>" + esc(h.name) + "</b> y en pantalla no hay " +
           "contenido, así que no se escribió nada. El archivo quedó intacto.");
         return false;
       }
       if (!C.datosVacios(d)) {
         /* Desvincular, no solo abortar: si el manejador sigue puesto, el
            siguiente cambio vuelve a intentarlo y el aviso se repite sin fin. */
-        const nom = fileHandle.name;
+        const nom = h.name;
         fileHandle = null; olvidarHandle();
         C.aviso("Se protegió tu archivo",
           "<b>" + esc(nom) + "</b> contiene " + esc(C.resumen(d)) + " y esta pantalla " +
@@ -2586,11 +2690,11 @@ function crearPersistencia(cfg) {
 
     try {
       await respaldar();
-      const w = await fileHandle.createWritable();
-      await w.write(JSON.stringify(C.estado(), null, 2));
+      const w = await h.createWritable();
+      await w.write(txt);
       await w.close();
       sucio = false; ultimoGuardadoTs = Date.now(); ultimoDestino = "archivo";
-      C.marcar("Guardado en " + fileHandle.name, "vinc");
+      if (fileHandle === h) C.marcar("Guardado en " + h.name, "vinc");
       return true;
     } catch (e) { return false; }
   }
@@ -2601,10 +2705,12 @@ function crearPersistencia(cfg) {
     C.marcar("Cambios sin guardar…", "warn");
     clearTimeout(tLocal);
     tLocal = setTimeout(() => {
+      tLocal = null;                   /* desvincular() mira si quedó algo en cola */
       const ok = guardarLocal();
       if (fileHandle) {
         clearTimeout(tArchivo);
         tArchivo = setTimeout(async () => {
+          tArchivo = null;
           if (!await guardarArchivo()) C.marcar("No se pudo escribir el archivo", "warn");
         }, C.debounceArchivo);
       } else {
@@ -2669,10 +2775,12 @@ function crearPersistencia(cfg) {
       if (!C.estadoVacio() && clave(d) === clave(C.estado())) {
         cargar = false; escribir = false;      /* son iguales: no hay nada que preguntar */
       } else if (!C.estadoVacio()) {
-        cargar = global.confirm(
-          "El archivo contiene " + C.resumen(d) + ".\n\n" +
-          "Aceptar: cargar el archivo y reemplazar lo que tienes en pantalla.\n" +
-          "Cancelar: conservar lo de pantalla y sobrescribir el archivo con ello.");
+        /* tres salidas, no dos: quien cancelaba para salir sobrescribía el
+           archivo. Una respuesta desconocida, o un fallo, cuenta como no. */
+        let r = "cancelar";
+        try { r = await C.decidirVinculo(C.resumen(d), h.name); } catch (e) {}
+        if (r !== "cargar" && r !== "sobrescribir") return { ok: false, motivo: "cancelado" };
+        cargar = r === "cargar";
       }
       if (cargar) { C.cargarEstado(d); guardarLocal(); escribir = false; }
     }
@@ -2688,6 +2796,18 @@ function crearPersistencia(cfg) {
   }
 
   /* Crear un archivo nuevo. Si el elegido ya tenía contenido, se pregunta. */
+  /* Soltar el archivo. Lo que quedó en cola es trabajo sobre ESE archivo: se
+     escribe antes, o el temporizador dispararía ya sin archivo. También se
+     olvida el recordado: si no, «Reconectar» lo traería sobre otro contenido. */
+  async function desvincular() {
+    const enCola = tLocal !== null || tArchivo !== null;
+    clearTimeout(tLocal); clearTimeout(tArchivo); tLocal = tArchivo = null;
+    if (enCola) { guardarLocal(); if (fileHandle) await guardarArchivo(); }
+    fileHandle = null; handlePendiente = null;
+    await olvidarHandle();
+    C.render();
+  }
+
   async function archivoNuevo() {
     if (!global.showSaveFilePicker) return { ok: false, motivo: "sin-api" };
     try {
@@ -2858,7 +2978,7 @@ function crearPersistencia(cfg) {
     tocar, guardarLocal, restaurarLocal, guardarArchivo, descargar,
     /* archivo */
     vincular, archivoNuevo, recargarDesdeArchivo, reconectarRecordado, reconectarPendiente,
-    desvincular: async () => { fileHandle = null; await olvidarHandle(); C.render(); },
+    desvincular,
     /* respaldos */
     respaldos, respaldar,
     /* pestañas y arranque */
@@ -2890,12 +3010,99 @@ function sinPersistir(fn){
   arrancando = true;
   try { fn(); } finally { arrancando = g; }
 }
+/* ============================ VALIDAR AL CARGAR ==========================
+   Todo lo que entra de fuera (Abrir, archivo vinculado, navegador, respaldos)
+   pasa por aquí. Ids y colores terminan en atributos del SVG y del panel: solo
+   se aceptan con forma conocida. Lo que se puede reparar sin inventar datos se
+   repara; un id inválido o una raíz que no existe rechazan el archivo.
+   ======================================================================== */
+const RX_ID = /^[A-Za-z0-9_-]{1,40}$/, RX_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+function sanearEstado(d){
+  const no = m => { throw new Error(m); };
+  const obj = o => !!o && typeof o === "object" && !Array.isArray(o);
+  const tiene = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const txt = v => v == null ? "" : String(v);
+  const numero = (v, def) => (typeof v === "number" || (typeof v === "string" && v.trim() !== ""))
+    && isFinite(+v) ? +v : def;
+  const color = (v, def) => typeof v === "string" && RX_COLOR.test(v) ? v : def;
+  const esAnio = k => /^\d{1,6}$/.test(k);
+  if(!obj(d)) no("no contiene un organigrama");
+  if(!obj(d.nodes)) no("no tiene la lista de unidades");
+  const ids = Object.keys(d.nodes);
+  if(!ids.length) no("no tiene unidades");
+  ids.forEach(k => {
+    /* __proto__ cumple el patrón, pero como clave cambiaría el prototipo */
+    if(!RX_ID.test(k) || k === "__proto__") no("el identificador de unidad «" + k.slice(0, 40) + "» no es válido");
+    if(!obj(d.nodes[k]) || d.nodes[k].id !== k) no("la unidad «" + k + "» no coincide con su identificador");
+  });
+  const root = d.root;
+  if(typeof root !== "string" || !tiene(d.nodes, root)) no("no indica una unidad existente como órgano máximo");
+  const existe = v => typeof v === "string" && tiene(d.nodes, v);
+
+  const N = {};
+  ids.forEach(k => {
+    const o = d.nodes[k], n = nodo(k, null, "linea", txt(o.titulo), numero(o.ord, 0));
+    n.tipo = typeof o.tipo === "string" && tiene(TIPOS, o.tipo) ? o.tipo : "linea";
+    /* el órgano máximo no tiene jefe; los demás sin jefe válido cuelgan de él */
+    n.parent = k === root ? null : (existe(o.parent) && o.parent !== k ? o.parent : root);
+    n.titular = txt(o.titular); n.categoria = txt(o.categoria);
+    n.funciones = Array.isArray(o.funciones) ? o.funciones.map(txt) : [];
+    n.lado = o.lado === "R" ? "R" : "L";
+    n.color = color(o.color, ""); n.areaColor = color(o.areaColor, "");
+    n.personas = numero(o.personas, null);
+    n.desnivel = numero(o.desnivel, 0); n.nivelVisual = numero(o.nivelVisual, null);
+    n.desde = numero(o.desde, null); n.hasta = numero(o.hasta, null);
+    if(obj(o.plazasAnio)) Object.keys(o.plazasAnio).forEach(a => {
+      const v = numero(o.plazasAnio[a], null);
+      if(esAnio(a) && v !== null) n.plazasAnio[a] = v;
+    });
+    if(obj(o.tituloAnio)) Object.keys(o.tituloAnio).forEach(a => {
+      if(esAnio(a) && o.tituloAnio[a] != null) n.tituloAnio[a] = txt(o.tituloAnio[a]);
+    });
+    if(k !== root && obj(o.parentAnio)) Object.keys(o.parentAnio).forEach(a => {
+      const v = o.parentAnio[a];
+      if(esAnio(a) && existe(v) && v !== k) n.parentAnio[a] = v;
+    });
+    N[k] = n;
+  });
+
+  const m0 = blankState().meta, dm = obj(d.meta) ? d.meta : {}, meta = {};
+  Object.keys(m0).forEach(k => { meta[k] = tiene(dm, k) ? txt(dm[k]) : m0[k]; });
+
+  /* cfg: cada clave se valida por el tipo de su valor por omisión */
+  const c0 = blankState().cfg, dc = obj(d.cfg) ? d.cfg : {}, cfg = {};
+  const OPC = { modo:["vertical","horizontal"], resumenPor:["ambos","area","categoria"] };
+  Object.keys(c0).forEach(k => {
+    const def = c0[k], v = tiene(dc, k) ? dc[k] : undefined;
+    if(OPC[k]) cfg[k] = OPC[k].indexOf(v) >= 0 ? v : def;
+    else if(/^col/.test(k)) cfg[k] = color(v, def);
+    else if(typeof def === "number") cfg[k] = numero(v, def);
+    else if(typeof def === "boolean") cfg[k] = typeof v === "boolean" ? v : def;
+    else cfg[k] = def;                 /* listas y año vigente: abajo */
+  });
+  cfg.nivel = c0.nivel.map((x, i) => color(Array.isArray(dc.nivel) ? dc.nivel[i] : null, x));
+  cfg.bandas = Array.isArray(dc.bandas) ? dc.bandas.map(txt) : c0.bandas;
+  const A = (Array.isArray(dc.anios) ? dc.anios : []).map(v => numero(v, null))
+    .filter(v => v !== null).map(Math.round).filter((v, i, a) => a.indexOf(v) === i);
+  cfg.anios = A.length ? A : c0.anios;
+  cfg.anioVigente = numero(dc.anioVigente, null);
+
+  /* coordinación: los dos extremos deben existir; sin tipo es la de siempre */
+  const rel = (Array.isArray(d.rel) ? d.rel : []).filter(r => obj(r) && existe(r.a) && existe(r.b)
+      && (r.tipo == null || (typeof r.tipo === "string" && tiene(RELS, r.tipo))))
+    .map(r => ({ a:r.a, b:r.b, tipo: r.tipo == null ? "coord" : r.tipo }));
+
+  const dv = obj(d.view) ? d.view : {};
+  const view = { x:numero(dv.x, 0), y:numero(dv.y, 0), z:Math.min(3, Math.max(.12, numero(dv.z, 1))) };
+
+  const r = { v:1, root, meta, cfg, nodes:N, rel, view };
+  if(d.ejemplo === true) r.ejemplo = true;
+  return r;
+}
+/* Lanza con el motivo si el estado no se puede usar, y entonces S no cambia:
+   quien llama decide cómo avisarlo. */
 function aplicarEstado(d){
-  S = Object.assign(blankState(), d);
-  S.cfg  = Object.assign(blankState().cfg,  d.cfg  || {});
-  S.meta = Object.assign(blankState().meta, d.meta || {});
-  S.rel  = d.rel || [];
-  if(!S.nodes[S.root]) S.root = Object.keys(S.nodes)[0];
+  S = sanearEstado(d);
   if(!S.nodes[sel]) sel = null;
   undoStack = []; redoStack = [];
 }
@@ -2943,16 +3150,52 @@ function pintarDestino(){
   }
   try { document.title = (h ? h.name + " \u2014 " : "") + TITULO0; } catch(e){}
 }
+/* Vincular un archivo con contenido cuando la pantalla también tiene: tres
+   salidas con nombre. Cerrar el aviso de cualquier forma (la ✕, clic fuera,
+   Escape u otro aviso encima) es "no vincular": la promesa nunca queda colgada. */
+function decidirVinculo(resumen, nombre){
+  return new Promise(res => {
+    const bt = 'style="text-align:left;white-space:normal;line-height:1.35"';
+    modal("Vincular " + esc(nombre), `<div class="abox">
+        <p><b>${esc(nombre)}</b> contiene ${esc(resumen)}, y en pantalla tienes otro organigrama.
+        En el archivo solo puede quedar uno de los dos.</p></div>
+      <div class="btnrow" style="flex-direction:column;align-items:stretch;gap:8px">
+        <button class="b on" id="dvCargar" ${bt}><b>Cargar el archivo</b><br>Lo de pantalla se reemplaza por
+          el contenido de ${esc(nombre)}.</button>
+        <button class="b danger" id="dvSobre" ${bt}><b>Sobrescribirlo con lo de pantalla</b><br>Lo que tiene
+          ${esc(nombre)} ahora se pierde.</button>
+        <button class="b" id="dvNo" ${bt}><b>No vincular</b><br>No se toca ni la pantalla ni el archivo.</button>
+      </div>`);
+    const o = $("#ovl");
+    let hecho = false;
+    function fin(r){
+      if(hecho) return;
+      hecho = true; vigia.disconnect();
+      if(o.isConnected) o.remove();     /* solo esta capa: closeModal() cerraría otra que la reemplazó */
+      res(r);
+    }
+    /* modal() cierra solo con mousedown fuera o en la ✕: se vigila que la capa
+       desaparezca, sea por donde sea */
+    const vigia = new MutationObserver(() => { if(!o.isConnected) fin("cancelar"); });
+    vigia.observe(document.body, { childList:true });
+    $("#dvCargar").onclick = () => fin("cargar");
+    $("#dvSobre").onclick = () => fin("sobrescribir");
+    $("#dvNo").onclick = () => fin("cancelar");
+  });
+}
 const PS = crearPersistencia({
   clave:        LS_KEY,
   estado:       () => S,
   cargarEstado: d => aplicarEstado(d),
   estadoVacio:  () => sinTrabajo(S),
   datosVacios:  d => sinTrabajo(d),
-  validar:      d => !!(d && d.nodes && d.root),
+  /* lo que sanearEstado rechaza no es de esta herramienta: el módulo lo trata
+     como ilegible, avisa y no escribe */
+  validar:      d => { try { sanearEstado(d); return true; } catch(e){ return false; } },
   resumen:      d => unidadesDe(d) + " unidad(es)"
                      + (d && d.meta && d.meta.titulo ? ' \u2014 "' + d.meta.titulo + '"' : ""),
   aviso:        (t, html) => modal(t, '<div class="abox">' + html + '</div>'),
+  decidirVinculo,
   marcar:       pintarPildora,
   render:       () => sinPersistir(refresh),
   /* la vista (zoom y desplazamiento) no cuenta como cambio de contenido: mover
@@ -3009,7 +3252,9 @@ function archivoHTML(bks){
 async function abrirArchivoModal(){
   const bks = await PS.respaldos();
   modal("Archivo y respaldos", archivoHTML(bks));
-  const tras = r => { closeModal(); if(r && r.ok) fitView(); };
+  /* cierra solo este panel: si el módulo abrió un aviso (archivo ilegible), queda a la vista */
+  const panel = $("#ovl");
+  const tras = r => { if(panel && panel.isConnected) panel.remove(); if(r && r.ok) fitView(); };
   if($("#arReconectar")) $("#arReconectar").onclick = async () => tras(await PS.reconectarPendiente());
   if($("#arVincular")) $("#arVincular").onclick = async () => tras(await PS.vincular());
   if($("#arOtro"))     $("#arOtro").onclick     = async () => tras(await PS.vincular());
@@ -3041,7 +3286,8 @@ function restaurarRespaldo(i, bks){
   if(!confirm("Se reemplazara lo que tienes en pantalla por la version de "
       + new Date(r.ts).toLocaleString() + " (" + r.resumen + ").\n\nContinuar?")) return;
   let d;
-  try { d = JSON.parse(r.txt); } catch(e){ status("El respaldo esta ilegible"); return; }
+  try { d = sanearEstado(JSON.parse(r.txt)); }
+  catch(e){ status(e instanceof SyntaxError ? "El respaldo esta ilegible" : "El respaldo no se puede usar: " + e.message); return; }
   snap();
   aplicarEstado(d);
   closeModal();
@@ -3091,8 +3337,19 @@ async function arrancarApp(){
 function init(){
   renderPalette();
   initEventos();
-  $("#btNew").onclick = () => { if(confirm("¿Empezar un organigrama en blanco?")){ S = blankState(); sel = S.root; undoStack = []; redoStack = []; refresh(); fitView(); } };
-  $("#btDemo").onclick = () => { snap(); S = demo(); sel = null; sinPersistir(refresh); fitView(); status("Organigrama de ejemplo cargado"); };
+  $("#btNew").onclick = async () => {
+    const h = PS.archivo() || PS.pendiente();
+    if(!confirm("¿Empezar un organigrama en blanco?"
+      + (h ? "\n\n" + h.name + " no se toca: se desvincula y queda como está." : ""))) return;
+    const suelto = await soltarArchivo();
+    S = blankState(); sel = S.root; undoStack = []; redoStack = []; refresh(); fitView();
+    if(suelto) status("Organigrama en blanco" + soltadoTxt(suelto));
+  };
+  $("#btDemo").onclick = async () => {
+    const suelto = await soltarArchivo();
+    snap(); S = demo(); sel = null; sinPersistir(refresh); fitView();
+    status("Organigrama de ejemplo cargado" + soltadoTxt(suelto));
+  };
   $("#btOpen").onclick = () => $("#fileIn").click();
   $("#fileIn").onchange = ev => {
     const f = ev.target.files[0]; if(!f) return;
