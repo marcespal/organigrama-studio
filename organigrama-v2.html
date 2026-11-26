@@ -81,7 +81,7 @@ select.b{padding:4px 5px}
 .f label{font-size:11.5px;color:var(--ink-soft)}
 .f input,.f select,.f textarea{width:100%;padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--field)}
 .f input[type=color]{padding:0;height:22px}
-.f input:focus,.f select:focus,.f textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.f input:focus,.f select:focus,.f textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
 .f.wide{grid-template-columns:1fr}
 .f.wide label{margin-bottom:2px;display:block}
 .f.chk{grid-template-columns:20px 1fr}
@@ -171,6 +171,85 @@ html[data-theme="dark"] #pill.warn{background:#2a2113;color:#f0c07a;border-color
   border-radius:3px;cursor:pointer}
 .b.alerta{border-color:#c2410c;color:#c2410c;font-weight:600;background:#fff7ed}
 html[data-theme="dark"] .b.alerta{background:#2a1a10;color:#fdba74;border-color:#c2410c}
+
+/* ---- fase 3: año a la vista, pestañas, avisos y foco ---- */
+:root{
+  --yh-bg:#eceff3; --yh-ink:#334155; --yh-bd:#8b97a8;   /* histórico: gris pizarra */
+  --yv-bg:#e7f4ea; --yv-ink:#1c5c22; --yv-bd:#2e7d32;   /* vigente: verde */
+  --yp-bg:#fff1e6; --yp-ink:#8a3a06; --yp-bd:#c2410c;   /* propuesta: naranja, como el resalte */
+}
+html[data-theme="dark"]{
+  --yh-bg:#1e252f; --yh-ink:#c9d2de; --yh-bd:#6b7889;
+  --yv-bg:#12281a; --yv-ink:#96dfa8; --yv-bd:#3fa45b;
+  --yp-bg:#2a1a10; --yp-ink:#fdba74; --yp-bd:#e0702a;
+}
+html[data-theme="dark"] .badge.ok{background:#12281a;color:#96dfa8}
+html[data-theme="dark"] .badge.w{background:#2a2113;color:#f0c07a}
+html[data-theme="dark"] .badge.e{background:#2c1a1a;color:#ffa8a3}
+html[data-theme="dark"] button.danger{border-color:#7a3434}
+html[data-theme="dark"] button.danger:hover{background:#2c1a1a;border-color:var(--bad)}
+select.b{background:var(--panel)}           /* en modo oscuro quedaba blanco con letra clara */
+
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#svg:focus{outline:none}
+#svg:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#ovl .mbox:focus{outline:none}
+
+#franja{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:center;gap:8px;
+  padding:5px 10px;background:var(--yv-bg);color:var(--yv-ink);border-bottom:2px solid var(--yv-bd);
+  box-shadow:var(--shadow);font-size:12.5px}
+#franja.historico{background:var(--yh-bg);color:var(--yh-ink);border-bottom-color:var(--yh-bd)}
+#franja.propuesta{background:var(--yp-bg);color:var(--yp-ink);border-bottom-color:var(--yp-bd)}
+#franja .fz-txt{flex:1 1 auto;min-width:0;line-height:1.3;text-align:center}
+#franja .fz-anio{font-size:14px}
+#franja .fz-tipo{letter-spacing:.6px}
+#franja button.b{padding:3px 9px;flex:none;color:var(--ink)}
+#anioPop{position:absolute;z-index:7;right:10px;top:40px;width:310px;max-width:calc(100% - 20px);
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;
+  box-shadow:0 10px 32px rgba(0,0,0,.28);padding:10px 12px}
+#anioPop h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-soft)}
+#anioPop .anios{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+#anioPop .btnrow button{white-space:normal}
+
+#avisos{position:absolute;right:10px;bottom:10px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;
+  gap:6px;max-width:min(440px,calc(100% - 20px));pointer-events:none}
+#avisos .toast{pointer-events:auto;display:flex;gap:8px;align-items:flex-start;margin:0;font-size:12.5px;
+  padding:8px 8px 8px 10px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+#avisos .toast span{flex:1}
+#avisos .toast button{background:none;border:0;cursor:pointer;color:inherit;font-size:17px;line-height:1;padding:0 3px}
+
+#tabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:0 4px;padding:2px 6px 0;
+  background:var(--panel);border-bottom:1px solid var(--line)}
+#tabs [role=tab]{display:flex;align-items:center;justify-content:center;gap:4px;
+  background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:7px 4px 6px;
+  cursor:pointer;font-size:12px;color:var(--ink-soft);white-space:nowrap}
+#tabs [role=tab]:hover{color:var(--ink);background:var(--accent-soft)}
+#tabs [role=tab][aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+#tabs .badge{font-size:10px;padding:0 6px}
+#btGuia .badge{margin-left:3px;font-size:10px;padding:0 6px}
+#btGuia .badge:empty{display:none}
+
+details.avz{margin:8px 0 6px;border:1px solid var(--line);border-radius:6px}
+details.avz>summary{cursor:pointer;padding:6px 8px;font-size:11.5px;color:var(--ink-soft)}
+details.avz>summary em{font-style:normal;font-size:10.5px}
+details.avz[open]>summary{border-bottom:1px solid var(--line);color:var(--ink)}
+details.avz>.avzc{padding:7px 8px 4px}
+
+button.b.jefeBtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;
+  padding:3px 6px;background:var(--field)}
+button.b.jefeBtn:hover{background:var(--accent-soft)}
+.jefeBtn>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jefePop{margin-top:4px;border:1px solid var(--accent);border-radius:6px;background:var(--field);padding:5px}
+.jefePop input{width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--field)}
+.jefeLista{max-height:260px;overflow-y:auto;margin-top:4px}
+.jefeLista [role=option]{padding:3px 6px;border-radius:4px;cursor:pointer;font-size:12px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.jefeLista [role=option]:hover{background:var(--accent-soft)}
+.jefeLista [role=option][aria-selected=true]{font-weight:600}
+.jefeLista [role=option] em{font-style:normal;font-weight:400;color:var(--ink-soft)}
+.jefeLista [role=option].anc{color:var(--ink-soft)}
+.jefeLista [role=option].act{background:var(--accent);color:#fff}
+.jefeLista [role=option].act em{color:#fff}
 </style>
 </head>
 <body>
@@ -218,10 +297,10 @@ html[data-theme="dark"] .b.alerta{background:#2a1a10;color:#fdba74;border-color:
     </div>
     <div class="tb">
       <button class="b" id="btTheme" title="Cambiar tema de la interfaz">Modo oscuro</button>
-      <button class="b" id="btGuia" title="Reglas normativas de graficación">Normativa</button>
+      <button class="b" id="btGuia" title="Revisión normativa del organigrama">Normativa<span class="badge" id="tbAuditBadge"></span></button>
       <button class="b" id="btAbout" title="Acerca de esta herramienta">Acerca de</button>
     </div>
-    <span id="statusMsg"></span>
+    <span id="statusMsg" role="status" aria-live="polite"></span>
     <span id="pill" style="display:none"></span>
   </div>
 
@@ -247,23 +326,41 @@ html[data-theme="dark"] .b.alerta{background:#2a1a10;color:#fdba74;border-color:
         <div style="padding:8px 10px" class="hint">
           <b>Enter</b> unidad hermana · <b>Tab</b> unidad subordinada · <b>Supr</b> eliminar<br>
           <b>Doble clic</b> renombrar · arrastrar una caja sobre otra = cambiar de jefe<br>
+          <b>Flechas</b> (con el lienzo activo) recorrer: ↑ jefe · ↓ subordinada · ← → hermanas<br>
           rueda = zoom · arrastrar el fondo = mover
         </div>
       </div>
     </div>
 
     <div id="stage">
-      <svg id="svg"><defs id="svgDefs"></defs><g id="world"></g></svg>
+      <svg id="svg" tabindex="0" role="application" aria-label="Organigrama. Flechas: arriba el jefe, abajo la primera subordinada, a los lados las hermanas. Tab agrega una subordinada, Enter una hermana, Supr elimina."><defs id="svgDefs"></defs><g id="world"></g></svg>
+      <div id="franja" role="region" aria-label="Año que estás editando"></div>
+      <div id="anioPop" role="dialog" aria-label="Años del plan" hidden></div>
       <div id="hud">—</div>
+      <div id="avisos" aria-live="polite"></div>
     </div>
 
     <div id="side">
-      <div class="sec" id="secNode"></div>
-      <div class="sec" id="secMeta"></div>
-      <div class="sec" id="secPres"></div>
-      <div class="sec" id="secColor"></div>
-      <div class="sec" id="secPlaza"></div>
-      <div class="sec" id="secAudit"></div>
+      <div id="tabs" role="tablist" aria-label="Panel">
+        <button role="tab" id="tabUnidad" data-tab="unidad" aria-controls="panUnidad" aria-selected="true">Unidad</button>
+        <button role="tab" id="tabOrg" data-tab="org" aria-controls="panOrg" aria-selected="false" tabindex="-1">Organigrama</button>
+        <button role="tab" id="tabPlantilla" data-tab="plantilla" aria-controls="panPlantilla" aria-selected="false" tabindex="-1">Plantilla y años</button>
+        <button role="tab" id="tabNormativa" data-tab="normativa" aria-controls="panNormativa" aria-selected="false" tabindex="-1">Normativa <span class="badge" id="tabAuditBadge"></span></button>
+      </div>
+      <div role="tabpanel" id="panUnidad" data-tab="unidad" aria-labelledby="tabUnidad">
+        <div class="sec" id="secNode"></div>
+      </div>
+      <div role="tabpanel" id="panOrg" data-tab="org" aria-labelledby="tabOrg" hidden>
+        <div class="sec" id="secMeta"></div>
+        <div class="sec" id="secPres"></div>
+        <div class="sec" id="secColor"></div>
+      </div>
+      <div role="tabpanel" id="panPlantilla" data-tab="plantilla" aria-labelledby="tabPlantilla" hidden>
+        <div class="sec" id="secPlaza"></div>
+      </div>
+      <div role="tabpanel" id="panNormativa" data-tab="normativa" aria-labelledby="tabNormativa" hidden>
+        <div class="sec" id="secAudit"></div>
+      </div>
       <div id="destino"></div>
       <div id="foot"></div>
     </div>
@@ -652,6 +749,10 @@ let coordMode = false, coordFrom = null;
 let undoStack = [], redoStack = [], saveTimer = null;
 let campoEnEdicion = null;      /* campo del panel con su foto de deshacer ya tomada */
 let IDX = null;                 /* índice por año, solo mientras se dibuja */
+/* interfaz (no es parte del organigrama ni del archivo) */
+let selPanel = null;            /* la caja que muestra la ficha: si cambia, se abre la pestaña Unidad */
+let pestana = "unidad", avanzadoAbierto = false, anioPopAbierto = false, modalN = 0;
+const PESTANAS = ["unidad", "org", "plantilla", "normativa"], LS_TAB = "org-studio-panel";   /* no confundir con la guarda de una sola pestaña del módulo */
 const LS_KEY = "org-studio-v2", LS_THEME = "org-studio-theme";
 
 /* ============================ ÍNDICE POR AÑO =============================
@@ -1502,6 +1603,8 @@ function contraste(a, b){
 /* ============================ PANEL DERECHO ============================== */
 function renderNode(){ conIndice(panelUnidad); }
 function panelUnidad(){
+  if(sel && sel !== selPanel) mostrarPestana("unidad");   /* elegir otra caja lleva a su ficha */
+  selPanel = sel;
   const box = $("#secNode");
   if(!sel || !S.nodes[sel]){
     box.innerHTML = `<h3>Unidad</h3><p class="empty">Selecciona una caja del organigrama.</p>
@@ -1510,10 +1613,10 @@ function panelUnidad(){
   }
   const n = S.nodes[sel], t = TIPOS[n.tipo], p = P[sel] || { d:0 };
   const padreHoy = padreEn(sel, anioAct());
-  const desc = descendientes(sel), suyas = new Set(desc);   /* una vez, no una por opción */
-  const jefes = Object.values(S.nodes)
-    .filter(x => x.id !== sel && !suyas.has(x.id))
-    .map(x => `<option value="${esc(x.id)}"${x.id===padreHoy?" selected":""}>${esc(nomAnio(x)||"(sin nombre)")}</option>`).join("");
+  const desc = descendientes(sel);
+  /* lo poco usado va en «Avanzado»; el rótulo dice cuántos de esos campos tienen algo */
+  const enUso = [n.nivelVisual != null, desnivelDe(sel) > 0, !!n.color, !!n.areaColor,
+    (n.funciones || []).length > 0].filter(Boolean).length;
   const reas = aniosReasignada(n);
   box.innerHTML = `<div id="ndTitle"><span>Unidad</span><em>nivel ${p.d+1}</em></div>
     <div class="f wide"><label>Nombre de la unidad${aniosOrd().length > 1 ? " en " + anioAct() : ""}</label><input id="fTit" value="${esc(nomAnio(n))}">${
@@ -1549,12 +1652,15 @@ function panelUnidad(){
     ${ t.arbol ? "" : `<div class="f"><label>Lado</label><select id="fLado">
       <option value="L"${n.lado==="L"?" selected":""}>Izquierda</option>
       <option value="R"${n.lado==="R"?" selected":""}>Derecha</option></select></div>` }
-    <div class="f"><label>Depende de ${aniosOrd().length > 1 ? "en <b>"+anioAct()+"</b>" : ""}</label>
-      <select id="fJefe"${n.parent?"":" disabled"}>${
-      n.parent ? jefes : `<option>— órgano máximo —</option>` }</select></div>
+    <div class="f wide"><label id="lbJefe">Depende de ${aniosOrd().length > 1 ? "en <b>"+anioAct()+"</b>" : ""}</label>
+      <div id="fJefeBox"><button type="button" class="b jefeBtn" id="fJefe"${n.parent ? "" : " disabled"}
+        aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lbJefe fJefe"><span>${
+        n.parent ? esc(nomAnio(S.nodes[padreHoy]) || "(sin nombre)") : "— órgano máximo —"}</span><span aria-hidden="true">&#9662;</span></button></div></div>
     ${ reas.length ? `<p class="hint" style="margin:0 0 6px">Reasignaciones: ${reas.map(a =>
         `<b>${a}</b> → ${esc(nomAnio((S.nodes[n.parentAnio[String(a)]]||{})) || "?")}`).join(" · ")}
       ${ reas.indexOf(anioAct()) >= 0 ? `<button class="b" id="btNoReas" style="margin-top:4px;padding:2px 6px">Anular la reasignación de ${anioAct()}</button>` : "" }</p>` : "" }
+    <details class="avz" id="ndAvz"${avanzadoAbierto ? " open" : ""}><summary>Avanzado <em>· banda, escalonado, colores, funciones</em>${
+      enUso ? ` <span class="badge">${enUso} en uso</span>` : ""}</summary><div class="avzc">
     ${ (t.arbol && n.parent) ? `<div class="f"><label>Altura (banda)</label><select id="fBanda">${
       opcionesBanda(n, p)
     }</select></div>` : "" }
@@ -1568,6 +1674,7 @@ function panelUnidad(){
     ${ n.areaColor ? `<div class="btnrow"><button class="b" id="btNoArea">Quitar el área</button></div>`
       : (areaDe(sel) ? `<p class="hint" style="margin:0 0 6px">Hereda el color del área <b>${esc(nomAnio(areaDe(sel)))}</b>.</p>` : "") }
     <div class="f wide"><label>Funciones (una por línea)</label><textarea id="fFun" rows="3">${esc((n.funciones||[]).join("\n"))}</textarea></div>
+    </div></details>
     <div class="btnrow">
       <button class="b" id="btUp" title="Mover antes entre hermanas">&#9664;</button>
       <button class="b" id="btDown" title="Mover después entre hermanas">&#9654;</button>
@@ -1595,7 +1702,7 @@ function panelUnidad(){
   $("#fTipo").onchange = e => {
     snap();
     n.tipo = e.target.value;
-    if(!TIPOS[n.tipo].arbol && kidsTree(n.id).length) status("Ojo: tiene unidades de línea subordinadas");
+    if(!TIPOS[n.tipo].arbol && kidsTree(n.id).length) avisar("Ojo: tiene unidades de línea subordinadas", "w");
     refresh();
   };
   if($("#fLado")) $("#fLado").onchange = e => { snap(); n.lado = e.target.value; refresh(); };
@@ -1604,11 +1711,16 @@ function panelUnidad(){
     snap();
     n.nivelVisual = e.target.value === "" ? null : +e.target.value;
     refresh();
-    if(n.nivelVisual !== null && !S.cfg.verBandas) status("Conviene rotular las bandas: actívalas en Presentación");
+    if(n.nivelVisual !== null && !S.cfg.verBandas) avisar("Conviene rotular las bandas: actívalas en Organigrama \u203a Presentación", "i");
   };
   $("#fArea").oninput = e => { n.areaColor = e.target.value; autosave(); renderCanvas(); renderAudit(); };
   if($("#btNoArea")) $("#btNoArea").onclick = () => { snap(); n.areaColor = ""; refresh(); };
-  if($("#fJefe") && n.parent) $("#fJefe").onchange = e => reasignar(sel, e.target.value);
+  if($("#fJefe") && n.parent){
+    $("#fJefe").onclick = abrirJefes;
+    $("#fJefe").onkeydown = ev => { if(ev.key === "ArrowDown" && !$("#fJefePop")){ ev.preventDefault(); abrirJefes(); } };
+  }
+  const avz = $("#ndAvz");
+  if(avz) avz.addEventListener("toggle", () => { avanzadoAbierto = avz.open; });
   if($("#btNoReas")) $("#btNoReas").onclick = () => {
     snap(); delete n.parentAnio[String(anioAct())]; refresh(); status("Reasignación anulada");
   };
@@ -1628,6 +1740,115 @@ function opcionesBanda(n, p){
   for(let i = bj + 1; i <= maxB; i++)
     h += `<option value="${i}"${n.nivelVisual===i?" selected":""}>Nivel ${i+1}${esc(nom(i))}</option>`;
   return h;
+}
+/* ======================= «DEPENDE DE» CON BUSCADOR =======================
+   Solo las unidades que existen en el año que se ve, con sangría por nivel.
+   Ni la propia unidad ni lo que depende de ella (reasignar() además revisa
+   el ciclo en todos los años). Se arma al abrirlo: repintar el panel ya no
+   arma una opción por unidad. */
+const normTxt = s => String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function opcionesJefe(id){
+  const y = anioAct(), fuera = Object.create(null), vis = Object.create(null), L = [];
+  fuera[id] = 1;
+  descendientes(id).forEach(x => { fuera[x] = 1; });
+  (function walk(pid, d, pi){
+    if(vis[pid] || fuera[pid] || !S.nodes[pid] || !visibleEn(pid, y)) return;
+    vis[pid] = 1;
+    const i = L.length;
+    L.push({ id:pid, d, pi, nom: nomAnio(S.nodes[pid]) || "(sin nombre)" });
+    kidsAll(pid).forEach(k => walk(k.id, d + 1, i));
+  })(S.root, 0, -1);
+  L.forEach(o => { o.q = normTxt(o.nom); });
+  return L;
+}
+function cerrarJefes(devolver){
+  const p = $("#fJefePop");
+  if(p) p.remove();
+  const b = $("#fJefe");
+  if(b){ b.setAttribute("aria-expanded", "false"); if(devolver) b.focus(); }
+}
+function abrirJefes(){
+  if($("#fJefePop")){ cerrarJefes(true); return; }
+  const box = $("#fJefeBox"), bt = $("#fJefe");
+  if(!box || !bt || bt.disabled || !sel || !S.nodes[sel]) return;
+  const id = sel, y = anioAct(), actual = padreEn(id, y);
+  const L = conIndice(() => opcionesJefe(id));
+  const pop = document.createElement("div");
+  pop.className = "jefePop"; pop.id = "fJefePop";
+  pop.innerHTML = `<input type="text" id="fJefeQ" data-nosnap autocomplete="off" spellcheck="false"
+      role="combobox" aria-expanded="true" aria-controls="fJefeLista" aria-autocomplete="list"
+      aria-label="Buscar el jefe por nombre" placeholder="Buscar por nombre\u2026">
+    <div class="jefeLista" id="fJefeLista" role="listbox" aria-label="Unidades de ${y}">${
+      L.map((o, i) => `<div role="option" id="jo${i}" data-i="${i}" aria-selected="${o.id === actual}"
+        style="padding-left:${6 + Math.min(o.d, 12) * 12}px" title="${esc(o.nom)}">${esc(o.nom)}${
+        o.id === actual ? " <em>(actual)</em>" : ""}</div>`).join("")}</div>
+    <p class="hint" id="fJefeInfo" style="margin:4px 0 0"></p>`;
+  box.appendChild(pop);
+  bt.setAttribute("aria-expanded", "true");
+  const q = $("#fJefeQ"), lista = $("#fJefeLista"), info = $("#fJefeInfo");
+  const els = Array.prototype.slice.call(lista.children);
+  let act = -1;
+  function activar(e){
+    if(act >= 0 && els[act]) els[act].classList.remove("act");
+    act = e ? +e.dataset.i : -1;
+    if(e){ e.classList.add("act"); q.setAttribute("aria-activedescendant", e.id); e.scrollIntoView({ block:"nearest" }); }
+    else q.removeAttribute("aria-activedescendant");
+  }
+  /* filtra por nombre (sin tildes ni mayúsculas) y deja a la vista los jefes
+     de cada coincidencia, para que se vea dónde está */
+  function filtrar(){
+    const t = normTxt(q.value.trim());
+    let n = 0, primero = null;
+    if(!t){
+      els.forEach(e => { e.hidden = false; e.classList.remove("anc"); });
+    } else {
+      const ver = new Uint8Array(L.length);       /* 1 coincide · 2 jefe de una que coincide */
+      L.forEach((o, i) => {
+        if(o.q.indexOf(t) < 0) return;
+        ver[i] = 1; n++;
+        let p = o.pi;
+        while(p >= 0 && !ver[p]){ ver[p] = 2; p = L[p].pi; }
+      });
+      els.forEach((e, i) => { e.hidden = !ver[i]; e.classList.toggle("anc", ver[i] === 2); if(ver[i] === 1 && !primero) primero = e; });
+    }
+    info.textContent = !t ? L.length + " unidades en " + y + " \u00b7 \u2191\u2193 y Enter para elegir \u00b7 Esc cierra"
+      : n ? n + (n === 1 ? " unidad coincide" : " unidades coinciden") : "Ninguna unidad de " + y + " se llama así";
+    activar(t ? primero : (els.find(e => e.getAttribute("aria-selected") === "true") || els[0] || null));
+  }
+  function elegir(i){
+    const o = L[i];
+    cerrarJefes(false);
+    if(o && o.id !== actual) reasignar(id, o.id);
+    const b = $("#fJefe");
+    if(b) b.focus();
+  }
+  q.addEventListener("input", filtrar);
+  q.addEventListener("keydown", ev => {
+    const k = ev.key;
+    if(k === "ArrowDown" || k === "ArrowUp"){
+      ev.preventDefault();
+      const V = els.filter(e => !e.hidden);
+      if(!V.length) return;
+      const j = V.indexOf(els[act]);
+      activar(V[k === "ArrowDown" ? Math.min(V.length - 1, j + 1) : Math.max(0, j - 1)]);
+    } else if(k === "Enter"){
+      ev.preventDefault();
+      if(act >= 0 && !els[act].hidden) elegir(act);
+    } else if(k === "Escape"){
+      ev.preventDefault(); ev.stopPropagation();
+      cerrarJefes(true);
+    } else if(k === "Tab") cerrarJefes(false);
+  });
+  /* con el ratón: el foco se queda en el buscador */
+  lista.addEventListener("mousedown", ev => {
+    if(ev.button !== 0) return;
+    const e = ev.target.closest ? ev.target.closest("[role=option]") : null;
+    if(!e) return;
+    ev.preventDefault();
+    elegir(+e.dataset.i);
+  });
+  filtrar();
+  q.focus();
 }
 function renderMeta(){
   const m = S.meta;
@@ -1760,18 +1981,11 @@ function panelPlantilla(){
   $("#secPlaza").innerHTML = `<h3>Plantilla ${A.length>1?"<em>"+anioAct()+"</em>":""} <span class="badge">${tot} personas</span></h3>
     <div class="f wide"><label>Años del plan</label>
       <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
-        <button class="b" id="zAntesAnio" title="Agregar ${A[0]-1}, como copia de ${A[0]}">+ ${A[0]-1}</button>
         ${A.map(a => `<button class="b${a===anioAct()?" on":""}" data-anio="${a}"
           title="Ver y editar ${a}${a===anioVigente()?" (vigente)":""}">${a}${a===anioVigente()?" •":""}</button>`).join("")}
-        <button class="b" id="zMasAnio" title="Agregar ${A[A.length-1]+1}">+ ${A[A.length-1]+1}</button>
+        <button class="b" id="zGestAnios" aria-haspopup="dialog" aria-controls="anioPop"
+          title="Agregar el año siguiente o uno anterior, elegir el vigente, quitar un año o partir de uno">Gestionar años\u2026</button>
       </div></div>
-    ${A.length>1?`<div class="f"><label>Año vigente</label><select id="zVigente">${
-      A.map(a => `<option value="${a}"${a===anioVigente()?" selected":""}>${a}</option>`).join("")
-    }</select></div>
-    <div class="btnrow"><button class="b danger" id="zQuitarAnio"${
-      (anioAct()===A[0]||anioAct()===A[A.length-1])?"":" disabled"
-    } title="${(anioAct()===A[0]||anioAct()===A[A.length-1])?"Quita "+anioAct()+" del plan":"Solo se puede quitar el primer o el último año. Para quedarte con uno, usa Partir de "+anioAct()}">Quitar ${anioAct()}</button>
-      <button class="b" id="zPartir" title="Organigrama nuevo solo con ${anioAct()}, sin tocar el archivo actual">Partir de ${anioAct()}</button></div>`:""}
     ${A.length>1?`<div class="f chk"><input type="checkbox" id="zCrec"${c.verCrecimiento?" checked":""}><label>Resaltar crecimiento del año</label></div>
       <div class="f"><label>Color del resalte</label><input type="color" id="zColNvo" value="${esc(hex6(c.colNuevoBorde))}"></div>`:""}
     <div class="f chk"><input type="checkbox" id="zPl"${c.verPlazas?" checked":""}><label>Mostrar n.º de personas en las cajas</label></div>
@@ -1786,10 +2000,6 @@ function panelPlantilla(){
     }</select></div>
     ${tabla}
     <div class="btnrow"><button class="b" id="zCsv">Padrón en CSV</button></div>
-    ${A.length>1?`<p class="hint">El <b>año vigente</b> es la estructura aprobada: los anteriores salen
-      rotulados como históricos y los posteriores como propuesta. Un año anterior nuevo arranca como
-      copia del primero; marca ahí lo que era distinto (menos gente, o cargos que todavía no existían,
-      con <i>Existe desde</i>).</p>`:""}
     <p class="hint">${conDato} de ${nodos.length} unidades tienen el dato.
       El cuadro resumen y el CSV salen de esos números; las sumas siempre cierran contra el total.</p>`;
   const bind = (id, fn) => { const e = $(id); e.onchange = () => { fn(e.type==="checkbox" ? e.checked : e.value); refresh(); }; };
@@ -1798,11 +2008,7 @@ function panelPlantilla(){
   bind("#zNiv", v => c.resumenNivel = +v);
   $("#zCsv").onclick = exportCSV;
   document.querySelectorAll("[data-anio]").forEach(b => b.onclick = () => irAnio(+b.dataset.anio));
-  $("#zMasAnio").onclick = agregarAnio;
-  $("#zAntesAnio").onclick = agregarAnioAnterior;
-  if($("#zQuitarAnio")) $("#zQuitarAnio").onclick = quitarAnioActual;
-  if($("#zPartir")) $("#zPartir").onclick = partirDeEsteAnio;
-  if($("#zVigente")) $("#zVigente").onchange = e => { snap(); S.cfg.anioVigente = +e.target.value; refresh(); };
+  $("#zGestAnios").onclick = () => anioPopAbierto ? cerrarAnioPop(true) : abrirAnioPop();
   if($("#zCrec")) $("#zCrec").onchange = e => { c.verCrecimiento = e.target.checked; refresh(); };
   if($("#zColNvo")) $("#zColNvo").oninput = e => { c.colNuevoBorde = e.target.value;
     c.colNuevoFondo = mezcla(e.target.value, "#ffffff", .85); autosave(); renderCanvas(); };
@@ -1836,15 +2042,15 @@ function agregarAnioAnterior(){
   });
   S.cfg.anios = [nuevo].concat(A);
   irAnio(nuevo);
-  status(nuevo + " arranca como copia de " + viejo + ": marca ahí lo que era distinto");
+  avisar(nuevo + " arranca como copia de " + viejo + ": marca ahí lo que era distinto", "i");
 }
 /* Quita el año que estás viendo. Solo los extremos: sacar uno del medio dejaría
    huecos en los arrastres y en las reasignaciones. */
-function quitarAnioActual(){
+async function quitarAnioActual(){
   const A = aniosOrd();
   if(A.length < 2) return;
   const y = anioAct(), esPrimero = y === A[0], esUltimo = y === A[A.length-1];
-  if(!esPrimero && !esUltimo){ status("Solo se puede quitar el primer o el último año"); return; }
+  if(!esPrimero && !esUltimo){ avisar("Solo se puede quitar el primer o el último año", "w"); return; }
   const usan = Object.values(S.nodes).filter(n =>
     +n.desde === y || +n.hasta === y || (n.plazasAnio||{})[String(y)] != null
     || (n.parentAnio||{})[String(y)] != null || (n.tituloAnio||{})[String(y)] != null).length;
@@ -1863,9 +2069,10 @@ function quitarAnioActual(){
       if(!muertos[n.id] && n.parent && muertos[n.parent]){ muertos[n.id] = 1; otra = true; } });
   }
   const nMuertos = Object.keys(muertos).length;
-  if((usan || nMuertos) && !confirm(usan + " unidad(es) tienen datos de " + y
+  if((usan || nMuertos) && !await confirmar("Quitar " + y, "<p>" + usan + " unidad(es) tienen datos de " + y
       + (nMuertos ? ", y " + nMuertos + " solo existen en " + y + " y se eliminan" : "")
-      + ". ¿Quitar el año igual? Esos datos se pierden.")) return;
+      + ".</p><p>¿Quitar el año igual? Esos datos se pierden (Ctrl+Z lo deshace mientras no cierres la pestaña).</p>",
+      "Quitar " + y, { peligro:true })) return;
   snap();
   Object.keys(muertos).forEach(id => { delete S.nodes[id]; });
   Object.values(S.nodes).forEach(n => {
@@ -1921,7 +2128,7 @@ function partirDeEsteAnio(){
           : `<p>Como no hay archivo vinculado, primero se descarga una copia del plan completo, por si la necesitas.</p>`}
     </div>
     <div class="btnrow"><button class="b on" id="ptSi">Partir de ${y}</button>
-      <button class="b" id="ptNo">Cancelar</button></div>`);
+      <button class="b" id="ptNo" data-foco>Cancelar</button></div>`);
   $("#ptNo").onclick = closeModal;
   $("#ptSi").onclick = async () => {
     if(h) await PS.desvincular();
@@ -1994,7 +2201,24 @@ function renderAudit(){
   $("#secAudit").innerHTML = `<h3>Normativa <span class="badge ${cls}">${txt}</span></h3>`
     + A.map(x => `<div class="alert ${x.s}">${x.t}</div>`).join("")
     + `<p class="hint">Criterios de precisión, presentación, sencillez, uniformidad y vigencia.
-       Ver el botón <b>Normativa</b> de la barra superior para el detalle de cada regla.</p>`;
+       El detalle citable de cada regla está en <b>Reglas de graficación</b>.</p>
+      <div class="btnrow"><button class="b" id="btReglas">Reglas de graficación (detalle para citar)</button></div>`;
+  $("#btReglas").onclick = () => modal("Reglas para elaborar organigramas", normativaHTML());
+  /* el mismo conteo, a la vista desde la pestaña y desde la barra */
+  const largo = e + " incumplimiento" + (e === 1 ? "" : "s") + " y " + w + " advertencia" + (w === 1 ? "" : "s");
+  const corto = e ? String(e) : (w ? String(w) : "\u2713");
+  ["#tabAuditBadge", "#tbAuditBadge"].forEach(s => {
+    const b = $(s);
+    if(!b) return;
+    b.className = "badge " + cls; b.textContent = corto; b.title = e || w ? largo : "Conforme";
+  });
+  const g = $("#btGuia");
+  if(g){
+    g.title = "Normativa: " + (e || w ? largo : "conforme") + ". Clic para ver el detalle";
+    g.setAttribute("aria-label", "Normativa: " + (e || w ? largo : "conforme"));
+  }
+  const tn = $("#tabNormativa");
+  if(tn) tn.setAttribute("aria-label", "Normativa: " + (e || w ? largo : "conforme"));
 }
 function renderAnios(){
   const A = aniosOrd();
@@ -2002,6 +2226,92 @@ function renderAnios(){
   $("#selAnio").innerHTML = A.map(a =>
     `<option value="${a}"${a===anioAct()?" selected":""}>${a}${rotulo[tipoAnio(a)]}</option>`).join("");
   $("#selAnio").style.color = tipoAnio() === "propuesta" ? S.cfg.colNuevoBorde : "";
+  renderFranja();
+  renderAnioPop();
+}
+/* ============================= FRANJA DE AÑO =============================
+   Siempre a la vista qué año se edita y hasta dónde llega un cambio. Está
+   sobre el lienzo, fuera del dibujo: no sale en el PNG, el SVG ni el PDF. */
+const ROT_ANIO = { historico:"HISTÓRICO", vigente:"VIGENTE", propuesta:"PROPUESTA" };
+const franjaAlto = () => { const f = $("#franja"); return f ? f.offsetHeight : 0; };
+function renderFranja(){
+  const f = $("#franja");
+  if(!f) return;
+  const A = aniosOrd(), y = anioAct(), t = tipoAnio(y), i = A.indexOf(y);
+  const prev = i > 0 ? A[i-1] : null, sig = i >= 0 && i < A.length - 1 ? A[i+1] : null;
+  const det = A.length < 2 ? "un solo año: con <b>Año</b> agregas el siguiente o uno anterior"
+    : t === "historico" ? "lo que cambies se queda en " + y
+    : t === "vigente" ? "estructura aprobada · los cambios rigen desde " + y + " en adelante"
+    : "los cambios rigen desde " + y + " en adelante";
+  const foco = f.contains(document.activeElement) ? document.activeElement.id : null;
+  f.className = t;
+  f.innerHTML = `<button class="b" id="fzPrev"${prev == null ? " disabled" : ""}
+      title="${prev == null ? "No hay un año anterior" : "Ver y editar " + prev}">&#9664;${prev == null ? "" : " " + prev}</button>
+    <div class="fz-txt">Editando <b class="fz-anio">${y}</b> · <b class="fz-tipo">${ROT_ANIO[t]}</b> · <span>${det}</span></div>
+    <button class="b" id="fzSig"${sig == null ? " disabled" : ""}
+      title="${sig == null ? "No hay un año siguiente" : "Ver y editar " + sig}">${sig == null ? "" : sig + " "}&#9654;</button>
+    <button class="b" id="fzMenu" aria-haspopup="dialog" aria-controls="anioPop" aria-expanded="${anioPopAbierto}"
+      title="Agregar el año siguiente o uno anterior, elegir el vigente, quitar un año o partir de uno">Año &#9662;</button>`;
+  $("#fzPrev").onclick = () => { if(prev != null) irAnio(prev); };
+  $("#fzSig").onclick = () => { if(sig != null) irAnio(sig); };
+  $("#fzMenu").onclick = () => anioPopAbierto ? cerrarAnioPop(true) : abrirAnioPop();
+  if(foco){                       /* repintar no le quita el foco a quien navega con teclado */
+    let e = document.getElementById(foco);
+    if(!e || e.disabled) e = $("#fzMenu");
+    e.focus();
+  }
+}
+/* Menú «Año»: toda la gestión de años en un solo lugar */
+function abrirAnioPop(){
+  anioPopAbierto = true;
+  renderFranja(); renderAnioPop();
+  const b = document.querySelector("#anioPop [data-zanio].on") || document.querySelector("#anioPop button");
+  if(b) b.focus();
+}
+function cerrarAnioPop(devolver){
+  if(!anioPopAbierto) return;
+  anioPopAbierto = false;
+  const p = $("#anioPop");
+  if(p){ p.hidden = true; p.innerHTML = ""; }
+  const m = $("#fzMenu");
+  if(m){ m.setAttribute("aria-expanded", "false"); if(devolver) m.focus(); }
+}
+function renderAnioPop(){
+  const p = $("#anioPop");
+  if(!p || !anioPopAbierto) return;
+  const A = aniosOrd(), y = anioAct(), v = anioVigente();
+  const extremo = y === A[0] || y === A[A.length-1];
+  const nomTipo = { historico:"histórico", vigente:"vigente", propuesta:"propuesta" };
+  const foco = p.contains(document.activeElement) ? document.activeElement.id : null;
+  p.innerHTML = `<h4>Años del plan</h4>
+    <div class="anios">${A.map(a => `<button class="b${a === y ? " on" : ""}" id="zAnio${a}" data-zanio="${a}"
+      aria-pressed="${a === y}" title="Ver y editar ${a} (${nomTipo[tipoAnio(a)]})">${a}${a === v && A.length > 1 ? " •" : ""}</button>`).join("")}</div>
+    <div class="btnrow"><button class="b" id="zAntesAnio" title="Agregar ${A[0]-1}, como copia de ${A[0]}">+ ${A[0]-1} (anterior)</button>
+      <button class="b" id="zMasAnio" title="Agregar ${A[A.length-1]+1}">+ ${A[A.length-1]+1} (siguiente)</button></div>
+    ${A.length > 1 ? `<div class="f" style="margin-top:8px"><label for="zVigente">Año vigente</label><select id="zVigente">${
+      A.map(a => `<option value="${a}"${a === v ? " selected" : ""}>${a}</option>`).join("")}</select></div>
+    <div class="btnrow"><button class="b danger" id="zQuitarAnio"${extremo ? "" : " disabled"}
+      title="${extremo ? "Quita " + y + " del plan" : "Solo se puede quitar el primer o el último año. Para quedarte con uno, usa Partir de " + y}">Quitar ${y}</button>
+      <button class="b" id="zPartir" title="Organigrama nuevo solo con ${y}, sin tocar el archivo actual">Partir de ${y}</button></div>
+    <p class="hint">El <b>año vigente</b> (•) es la estructura aprobada: los anteriores salen
+      rotulados como históricos y los posteriores como propuesta. Un año anterior nuevo arranca como
+      copia del primero; marca ahí lo que era distinto (menos gente, o cargos que todavía no existían,
+      con <i>Existe desde</i>).</p>`
+    : `<p class="hint">Con otro año, el mismo archivo guarda la estructura de cada uno: lo que cambias
+      en un año propuesto rige desde ese año, y el vigente queda como está.</p>`}`;
+  p.hidden = false;
+  p.style.top = (franjaAlto() + 4) + "px";
+  p.querySelectorAll("[data-zanio]").forEach(b => b.onclick = () => irAnio(+b.dataset.zanio));
+  $("#zMasAnio").onclick = agregarAnio;
+  $("#zAntesAnio").onclick = agregarAnioAnterior;
+  if($("#zVigente")) $("#zVigente").onchange = e => { snap(); S.cfg.anioVigente = +e.target.value; refresh(); };
+  if($("#zQuitarAnio")) $("#zQuitarAnio").onclick = () => { cerrarAnioPop(true); quitarAnioActual(); };
+  if($("#zPartir")) $("#zPartir").onclick = () => { cerrarAnioPop(true); partirDeEsteAnio(); };
+  if(foco){
+    let e = document.getElementById(foco);
+    if(!e || e.disabled) e = p.querySelector("[data-zanio].on");
+    if(e) e.focus();
+  }
 }
 function renderRels(){
   $("#relList").innerHTML = S.rel.length
@@ -2011,6 +2321,46 @@ function renderRels(){
   document.querySelectorAll("[data-rel]").forEach(b => b.onclick = () => {
     snap(); S.rel.splice(+b.dataset.rel, 1); refresh();
   });
+}
+/* ============================== PESTAÑAS =================================
+   Unidad / Organigrama / Plantilla y años / Normativa. La última abierta se
+   recuerda en este navegador (es comodidad de quien mira, no del archivo). */
+function mostrarPestana(t, foco){
+  if(PESTANAS.indexOf(t) < 0) t = "unidad";
+  const cambia = t !== pestana;
+  pestana = t;
+  document.querySelectorAll("#tabs [role=tab]").forEach(b => {
+    const on = b.dataset.tab === t;
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll("#side [role=tabpanel]").forEach(p => { p.hidden = p.dataset.tab !== t; });
+  if(cambia){
+    cerrarJefes(false);
+    const s = $("#side"); if(s) s.scrollTop = 0;
+    try { localStorage.setItem(LS_TAB, t); } catch(e){}
+  }
+  if(foco){ const b = document.querySelector('#tabs [data-tab="' + t + '"]'); if(b) b.focus(); }
+}
+function initPestanas(){
+  const tabs = Array.prototype.slice.call(document.querySelectorAll("#tabs [role=tab]"));
+  tabs.forEach(b => b.onclick = () => mostrarPestana(b.dataset.tab));
+  $("#tabs").addEventListener("keydown", ev => {
+    const i = tabs.indexOf(document.activeElement);
+    if(i < 0) return;
+    let j = null;
+    if(ev.key === "ArrowRight") j = (i + 1) % tabs.length;
+    else if(ev.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+    else if(ev.key === "Home") j = 0;
+    else if(ev.key === "End") j = tabs.length - 1;
+    if(j === null) return;
+    ev.preventDefault();
+    mostrarPestana(tabs[j].dataset.tab, true);
+  });
+  let t = null;
+  try { t = localStorage.getItem(LS_TAB); } catch(e){}
+  pestana = null;
+  mostrarPestana(t || "unidad");
 }
 function renderPalette(){
   $("#palAdd").innerHTML = Object.keys(TIPOS).map(k => {
@@ -2036,7 +2386,7 @@ function agregar(tipo, comoHermana){
     /* consejos y comisiones se adscriben al órgano de dirección */
     if(["consejo","comision","comisionIS"].indexOf(tipo) >= 0){
       const p = P[padre];
-      if(p && p.d > 1){ padre = S.root; status("Adscrito al órgano de dirección, como pide la norma"); }
+      if(p && p.d > 1){ padre = S.root; avisar("Adscrito al órgano de dirección, como pide la norma: consejos y comisiones no cuelgan de una unidad operativa", "i"); }
     }
   }
   snap();
@@ -2049,7 +2399,7 @@ function agregar(tipo, comoHermana){
   S.nodes[id] = n;
   sel = id;
   refresh();
-  if(esHistorico(anioAct())) status(`Creado solo para ${anioAct()}: si siguió existiendo, cambia "Existe hasta"`);
+  if(esHistorico(anioAct())) avisar(`Creado solo para ${anioAct()}: si siguió existiendo, cambia "Existe hasta"`, "i");
   const f = $("#fTit"); if(f){ f.focus(); f.select(); }
 }
 function duplicar(){
@@ -2185,7 +2535,7 @@ function borrarDelTodo(){
         y, en esos años, pasan a depender del jefe que el cargo tenía ese año.</p>` : ""}
       <p>Se puede deshacer con Ctrl+Z.</p></div>
     <div class="btnrow"><button class="b danger" id="bdSi">Eliminar</button>
-      <button class="b" id="bdNo">Cancelar</button></div>`);
+      <button class="b" id="bdNo" data-foco>Cancelar</button></div>`);
   $("#bdSi").onclick = () => { closeModal(); hacer(); };
   $("#bdNo").onclick = closeModal;
 }
@@ -2247,7 +2597,7 @@ function reasignar(id, nuevoPadre){
   const n = S.nodes[id];
   /* al rechazar se repinta: el desplegable seguiría mostrando lo elegido y el
      arrastre dejaría la caja tenue */
-  const rechazar = t => { status(t); renderCanvas(); renderNode(); };
+  const rechazar = t => { avisar(t, "e"); renderCanvas(); renderNode(); };
   if(!n || id === nuevoPadre || !S.nodes[nuevoPadre]) return;
   if(!n.parent) { rechazar("El órgano máximo no puede depender de otra unidad"); return; }
   const y = anioAct(), viejo = padreEn(id, y);
@@ -2302,14 +2652,15 @@ async function guardarAhora(){
   if(h){
     PS.guardarLocal();
     const ok = await PS.guardarArchivo();
-    status(ok ? "Guardado en " + h.name : "No se pudo escribir " + h.name);
+    if(ok) status("Guardado en " + h.name);
+    else avisar("No se pudo escribir " + h.name + ": el cambio sigue guardado en este navegador", "e");
     if(!ok) pintarPildora("No se pudo escribir el archivo", "warn");
     return;
   }
   if(pend){
     const r = await PS.reconectarPendiente();
     if(r && r.ok){ fitView(); status("Reconectado: cada cambio se guarda en " + PS.archivo().name); }
-    else if(r && r.motivo === "sin-permiso") status("Sin permiso no se puede escribir en " + pend.name);
+    else if(r && r.motivo === "sin-permiso") avisar("Sin permiso no se puede escribir en " + pend.name, "w");
     return;
   }
   if(window.showSaveFilePicker){
@@ -2335,14 +2686,14 @@ async function abrirJSON(txt){
   let d;
   try { d = sanearEstado(JSON.parse(txt)); }
   catch(e){
-    alert("El archivo no es un organigrama válido (.org.json)."
-      + (e instanceof SyntaxError ? "" : "\n\nMotivo: " + e.message + "."));
+    avisoModal("No se pudo abrir el archivo", "<p>El archivo no es un organigrama válido (.org.json).</p>"
+      + (e instanceof SyntaxError ? "" : "<p>Motivo: " + esc(e.message) + ".</p>"));
     return;
   }
   const suelto = await soltarArchivo();
   aplicarEstado(d);
   sel = null;
-  refresh(); fitView(); status("Organigrama cargado" + soltadoTxt(suelto));
+  refresh(); fitView(); (suelto ? avisar : status)("Organigrama cargado" + soltadoTxt(suelto));
 }
 function exportSVG(){
   bajar(slug() + ".svg", new Blob([svgString().svg], { type:"image/svg+xml;charset=utf-8" }));
@@ -2356,7 +2707,7 @@ function exportPNG(){
   const LADO = 16000, AREA = 180e6;
   const tope = Math.min(LADO/r.w, LADO/r.h, Math.sqrt(AREA/(r.w*r.h)));
   const escala = Math.max(1, Math.min(pedida, Math.floor(tope*10)/10));
-  if(escala < pedida) status(`Organigrama muy grande: PNG a ${escala}x en vez de ${pedida}x (usa SVG o PDF para calidad total)`);
+  if(escala < pedida) avisar(`Organigrama muy grande: PNG a ${escala}x en vez de ${pedida}x (usa SVG o PDF para calidad total)`, "w");
   const img = new Image();
   img.onload = () => {
     const cv = document.createElement("canvas");
@@ -2365,12 +2716,12 @@ function exportPNG(){
     ctx.fillStyle = S.cfg.colLienzo; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     cv.toBlob(b => {
-      if(!b){ status("El PNG salió demasiado grande para el navegador: exporta en SVG o PDF"); return; }
+      if(!b){ avisar("El PNG salió demasiado grande para el navegador: exporta en SVG o PDF", "e"); return; }
       bajar(slug() + "-" + escala + "x.png", b);
       status(`PNG exportado ${cv.width}×${cv.height} px a ${escala}x`);
     });
   };
-  img.onerror = () => status("No se pudo generar el PNG");
+  img.onerror = () => avisar("No se pudo generar el PNG", "e");
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(r.svg);
 }
 function imprimir(){
@@ -2385,14 +2736,77 @@ window.onafterprint = () => { $("#printHost").innerHTML = ""; };
 
 /* ================================ MODALES ================================ */
 function closeModal(){ const o = $("#ovl"); if(o) o.remove(); }
+/* Un aviso es un diálogo: se anuncia con su título, el foco entra (al control
+   marcado con data-foco o al cuadro mismo, para que un Enter no elija nada
+   por error), Tab no sale de él y, al cerrarse por donde sea, el foco vuelve
+   a donde estaba. Si otro aviso lo reemplaza, el foco vuelve con el último. */
 function modal(titulo, html){
+  const previa = $("#ovl");
+  const volver = previa ? previa._volver : document.activeElement;
   closeModal();
   const d = document.createElement("div");
   d.id = "ovl";
-  d.innerHTML = `<div class="mbox"><header><h2>${titulo}</h2>
-    <button class="x" title="Cerrar">&times;</button></header><div class="mbody">${html}</div></div>`;
+  const hid = "ovlT" + (++modalN);
+  d.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="${hid}" tabindex="-1"><header><h2 id="${hid}">${titulo}</h2>
+    <button class="x" title="Cerrar" aria-label="Cerrar">&times;</button></header><div class="mbody">${html}</div></div>`;
+  d._volver = volver;
   d.addEventListener("mousedown", ev => { if(ev.target === d || ev.target.classList.contains("x")) closeModal(); });
   document.body.appendChild(d);
+  const f = d.querySelector("[data-foco]") || d.querySelector(".mbox");
+  if(f) f.focus();
+  const vigia = new MutationObserver(() => {
+    if(d.isConnected) return;
+    vigia.disconnect();
+    if(!$("#ovl")) devolverFoco(volver);
+  });
+  vigia.observe(document.body, { childList:true });
+}
+function devolverFoco(el){
+  /* si el panel se repintó, el botón de origen es otro nodo con el mismo id */
+  if(el && el !== document.body && !el.isConnected && el.id) el = document.getElementById(el.id);
+  if(!el || el === document.body || !el.isConnected || el.disabled || el.closest("[hidden]")) el = $("#svg");
+  try { el.focus(); } catch(e){}
+}
+/* Tab y Mayús+Tab dan la vuelta dentro del aviso abierto */
+function atraparTab(ev){
+  const o = $("#ovl");
+  if(!o) return;
+  const F = Array.prototype.slice.call(o.querySelectorAll(
+    'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'))
+    .filter(e => e.offsetParent !== null);
+  if(!F.length){ ev.preventDefault(); return; }
+  const i = F.indexOf(document.activeElement);
+  if(ev.shiftKey && i <= 0){ ev.preventDefault(); F[F.length-1].focus(); }
+  else if(!ev.shiftKey && (i < 0 || i === F.length - 1)){ ev.preventDefault(); F[0].focus(); }
+}
+/* Confirmación en la capa propia (antes, confirm() del navegador). Cerrarla
+   de cualquier forma (✕, clic fuera, Escape u otro aviso encima) es «no».
+   El foco empieza en Cancelar: Enter sin leer no borra nada. */
+function confirmar(titulo, html, si, op){
+  op = op || {};
+  return new Promise(res => {
+    modal(titulo, `<div class="abox">${html}</div>
+      <div class="btnrow"><button class="b ${op.peligro ? "danger" : "on"}" id="cfSi">${si}</button>
+        <button class="b" id="cfNo" data-foco>${op.no || "Cancelar"}</button></div>`);
+    const o = $("#ovl");
+    let hecho = false;
+    function fin(r){
+      if(hecho) return;
+      hecho = true; vigia.disconnect();
+      if(o.isConnected) o.remove();     /* solo esta capa */
+      res(r);
+    }
+    const vigia = new MutationObserver(() => { if(!o.isConnected) fin(false); });
+    vigia.observe(document.body, { childList:true });
+    $("#cfSi").onclick = () => fin(true);
+    $("#cfNo").onclick = () => fin(false);
+  });
+}
+/* Mensaje que hay que leer (antes, alert()): queda hasta que se cierra */
+function avisoModal(titulo, html){
+  modal(titulo, `<div class="abox">${html}</div>
+    <div class="btnrow"><button class="b on" id="avOk" data-foco>Entendido</button></div>`);
+  $("#avOk").onclick = closeModal;
 }
 function normativaHTML(){
   let h = `<p class="abox">El organigrama es la representación gráfica de la estructura orgánica: muestra las
@@ -2469,6 +2883,29 @@ function acercaHTML(){
 
 /* ============================== VISTA / EVENTOS ========================== */
 function status(t){ $("#statusMsg").textContent = t || ""; if(t) setTimeout(() => { if($("#statusMsg").textContent === t) $("#statusMsg").textContent = ""; }, 4200); }
+/* Lo que importa (un cambio que la herramienta hizo sola, algo rechazado, un
+   error) va en un aviso sobre el lienzo: queda unos 8 s (más si el puntero
+   está encima), se cierra con ✕ y se anuncia a los lectores de pantalla.
+   Lo rutinario («Deshecho», «SVG exportado») sigue en status().
+   tono: "i" información · "w" advertencia · "e" error */
+function avisar(t, tono){
+  const box = $("#avisos");
+  if(!box){ status(t); return; }
+  let d = Array.prototype.find.call(box.children, x => x._texto === t);
+  if(!d){
+    d = document.createElement("div");
+    d.className = "alert toast " + (tono || "i");
+    d._texto = t;
+    d.innerHTML = `<span>${esc(t)}</span><button type="button" title="Cerrar aviso" aria-label="Cerrar aviso">&times;</button>`;
+    d.querySelector("button").onclick = () => d.remove();
+    d.addEventListener("mouseenter", () => clearTimeout(d._t));
+    d.addEventListener("mouseleave", () => { clearTimeout(d._t); d._t = setTimeout(() => d.remove(), 4000); });
+    box.appendChild(d);
+    while(box.children.length > 4) box.removeChild(box.firstChild);
+  }
+  clearTimeout(d._t);
+  d._t = setTimeout(() => d.remove(), 8000);
+}
 function autosave(){
   if(arrancando) return;           /* el arranque nunca escribe: guarda 1 */
   if(S.ejemplo) delete S.ejemplo;  /* desde el primer cambio ya es trabajo del usuario */
@@ -2483,11 +2920,11 @@ function refresh(){
 }
 function fitView(){
   conIndice(layout);
-  const b = bboxTotal(), st = $("#stage").getBoundingClientRect();
-  const z = Math.min(3, Math.max(.12, Math.min((st.width - 60)/Math.max(1,b.w), (st.height - 60)/Math.max(1,b.h))));
+  const b = bboxTotal(), st = $("#stage").getBoundingClientRect(), fz = franjaAlto();   /* la franja del año tapa arriba */
+  const z = Math.min(3, Math.max(.12, Math.min((st.width - 60)/Math.max(1,b.w), (st.height - fz - 60)/Math.max(1,b.h))));
   S.view.z = z;
   S.view.x = (st.width - b.w*z)/2 - b.x*z;
-  S.view.y = (st.height - b.h*z)/2 - b.y*z;
+  S.view.y = fz + (st.height - fz - b.h*z)/2 - b.y*z;
   renderCanvas();
 }
 function zoomTo(z, cx, cy){
@@ -2507,6 +2944,7 @@ function aMundo(ev){
    se repinta el panel. Sin layout y sin autoguardado. */
 function seleccionar(id){
   sel = id;
+  if(id && pestana !== "unidad") mostrarPestana("unidad");
   document.querySelectorAll("#world .nd.sel").forEach(e => e.classList.remove("sel"));
   const g = id ? document.querySelector('#world .nd[data-id="' + CSS.escape(id) + '"]') : null;
   if(g) g.classList.add("sel");
@@ -2516,6 +2954,45 @@ function seleccionar(id){
 function soltarArrastre(){
   document.querySelectorAll("#world .nd.drag, #world .nd.tgt").forEach(e => e.classList.remove("drag", "tgt"));
   pintarHud();
+}
+/* ======================== TECLADO SOBRE EL LIENZO ========================
+   Con el lienzo activo: ↑ el jefe, ↓ la primera subordinada, ← → las
+   hermanas del año que se ve, en el orden en que se dibujan (primero las
+   adosadas, después las de línea). La caja elegida se trae a la vista. */
+function hijasDibujadas(pid){
+  const y = anioAct(), vert = S.cfg.modo === "vertical";
+  const along = (a, b) => vert ? (P[a].x - P[b].x) || (P[a].y - P[b].y) : (P[a].y - P[b].y) || (P[a].x - P[b].x);
+  const depth = (a, b) => vert ? (P[a].y - P[b].y) || (P[a].x - P[b].x) : (P[a].x - P[b].x) || (P[a].y - P[b].y);
+  const K = conIndice(() => kidsAll(pid).filter(k => P[k.id] && visibleEn(k.id, y)));
+  return { side: K.filter(k => !TIPOS[k.tipo].arbol).map(k => k.id).sort(depth),
+           tree: K.filter(k => TIPOS[k.tipo].arbol).map(k => k.id).sort(along) };
+}
+function navegar(k){
+  if(!sel || !P[sel]){ if(P[S.root]) irACaja(S.root); return; }
+  const y = anioAct();
+  let dest = null;
+  if(k === "ArrowUp"){ const p = padreEn(sel, y); if(p && P[p]) dest = p; }
+  else if(k === "ArrowDown"){ const h = hijasDibujadas(sel); dest = h.tree[0] || h.side[0] || null; }
+  else {
+    const p = padreEn(sel, y);
+    if(p){
+      const h = hijasDibujadas(p), L = h.side.concat(h.tree), i = L.indexOf(sel), j = i + (k === "ArrowRight" ? 1 : -1);
+      if(i >= 0 && j >= 0 && j < L.length) dest = L[j];
+    }
+  }
+  if(dest) irACaja(dest);
+}
+function irACaja(id){ seleccionar(id); asegurarVisible(id); }
+/* si la caja quedó fuera de la vista (o bajo la franja del año), se centra */
+function asegurarVisible(id){
+  const p = P[id];
+  if(!p) return;
+  const st = $("#stage").getBoundingClientRect(), v = S.view, top = franjaAlto(), m = 16;
+  const x0 = v.x + p.x*v.z, y0 = v.y + p.y*v.z, x1 = x0 + p.w*v.z, y1 = y0 + p.h*v.z;
+  if(x0 >= m && y0 >= top + m && x1 <= st.width - m && y1 <= st.height - m) return;
+  v.x = st.width/2 - (p.x + p.w/2)*v.z;
+  v.y = top + (st.height - top)/2 - (p.y + p.h/2)*v.z;
+  aplicarVista();
 }
 function nodoEn(pt, excluir){
   const ids = Object.keys(P).filter(id => S.nodes[id] && (!excluir || excluir.indexOf(id) < 0));
@@ -2600,8 +3077,10 @@ function initEventos(){
     if($("#ovl")){
       if(k === "Escape"){ ev.preventDefault(); closeModal(); }
       else if(ctrlS) ev.preventDefault();          /* tampoco el "Guardar página" del navegador */
+      else if(k === "Tab") atraparTab(ev);         /* el foco no se va detrás del aviso */
       return;
     }
+    if(anioPopAbierto && k === "Escape"){ ev.preventDefault(); cerrarAnioPop(true); return; }
     /* Ctrl+S guarda también desde un campo: el cambio ya está aplicado */
     if(ctrlS){ ev.preventDefault(); guardarAhora(); return; }
     if(t === "INPUT" || t === "TEXTAREA" || t === "SELECT"){
@@ -2614,8 +3093,17 @@ function initEventos(){
     /* Tab, Enter y Supr son del lienzo: sobre un botón o un enlace hacen lo
        suyo (moverse, pulsarlo), no crear ni borrar cajas */
     if(t === "BUTTON" || t === "A" || el.isContentEditable) return;
+    /* los atajos que crean, borran o recorren cajas son del lienzo (o de la
+       página sin foco): nunca de una pestaña, un «Avanzado» o un aviso */
+    if(el !== $("#svg") && el !== document.body && el !== document.documentElement) return;
+    if(/^Arrow(Up|Down|Left|Right)$/.test(k) && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey){
+      ev.preventDefault(); navegar(k); return;
+    }
     if(k === "Delete"){ ev.preventDefault(); borrar(); return; }
-    if(k === "Tab"){ ev.preventDefault(); agregar("linea", false); return; }
+    if(k === "Tab"){
+      if(ev.shiftKey) return;        /* Mayús+Tab sale del lienzo: el teclado nunca queda atrapado */
+      ev.preventDefault(); agregar("linea", false); return;
+    }
     if(k === "Enter"){ ev.preventDefault(); agregar("linea", true); return; }
   });
   window.addEventListener("resize", () => renderCanvas());
@@ -2627,13 +3115,20 @@ function initEventos(){
   const side = $("#side");
   const alEditar = ev => {
     const el = ev.target;
-    if(!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el === campoEnEdicion) return;
+    if(!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el === campoEnEdicion || el.hasAttribute("data-nosnap")) return;
     snap(); campoEnEdicion = el;
     botonesDeshacer();
   };
   side.addEventListener("input", alEditar, true);
   side.addEventListener("change", alEditar, true);
   side.addEventListener("focusout", ev => { if(ev.target === campoEnEdicion) campoEnEdicion = null; });
+  /* el menú «Año» y el árbol de «Depende de» se cierran al hacer clic fuera */
+  document.addEventListener("mousedown", ev => {
+    const t = ev.target;
+    if(!t || !t.closest) return;
+    if(anioPopAbierto && !t.closest("#anioPop") && !t.closest("#fzMenu") && !t.closest("#zGestAnios")) cerrarAnioPop(false);
+    if($("#fJefePop") && !t.closest("#fJefeBox")) cerrarJefes(false);
+  }, true);
   setInterval(() => { if(Date.now() - _lastGate > 60000){ _lastGate = Date.now(); _gate(); } }, 15000);
 }
 function setCoord(on){
@@ -2740,6 +3235,12 @@ function crearPersistencia(cfg) {
       "Aceptar: cargar el archivo y reemplazar lo que tienes en pantalla.\n" +
       "Cancelar: conservar lo de pantalla y sobrescribir el archivo con ello.")
       ? "cargar" : "sobrescribir"),
+
+    /* confirmar(titulo, htmlCuerpo, textoSi) -> Promise<boolean>. Como aviso:
+       el confirm() de aquí es el último recurso; ponle tu capa, donde
+       cerrarla sea «no». */
+    confirmar: (titulo, html, si) => Promise.resolve(global.confirm(
+      titulo + "\n\n" + String(html).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())),
 
     /* Opcional: devuelve la firma de contenido con la que se compara un
        respaldo contra el anterior. Úsala para excluir marcas de hora, para que
@@ -3067,9 +3568,10 @@ function crearPersistencia(cfg) {
         suggestedName: C.nombreArchivo(), types: C.tiposArchivo });
       let d = null;
       try { d = await leerJSONde(h); } catch (e) { d = null; }
-      if (d && !C.datosVacios(d) && !global.confirm(
-            "Ese archivo ya contiene " + C.resumen(d) + ".\n\n" +
-            "Aceptar: sobrescribirlo con lo que tienes en pantalla.\nCancelar: no hacer nada."))
+      if (d && !C.datosVacios(d) && !await C.confirmar("Sobrescribir " + esc(h.name),
+            "<p>Ese archivo ya contiene " + esc(C.resumen(d)) + ".</p>" +
+            "<p>Si sigues, se sobrescribe con lo que tienes en pantalla. Cancelar no hace nada.</p>",
+            "Sobrescribir"))
         return { ok: false, motivo: "cancelado" };
       await guardarHandle(h);
       await activarHandle(h);
@@ -3083,8 +3585,9 @@ function crearPersistencia(cfg) {
     try {
       const d = await leerJSONde(fileHandle);
       if (!d) return { ok: false, motivo: "vacio" };
-      if (!global.confirm("Se reemplazará lo que tienes en pantalla por el contenido del " +
-                          "archivo (" + C.resumen(d) + "). ¿Continuar?"))
+      if (!await C.confirmar("Recargar desde " + esc(fileHandle.name),
+            "<p>Se reemplazará lo que tienes en pantalla por el contenido del archivo (" +
+            esc(C.resumen(d)) + ").</p>", "Recargar"))
         return { ok: false, motivo: "cancelado" };
       C.cargarEstado(d); guardarLocal(); C.render();
       C.marcar("Recargado desde " + fileHandle.name, "vinc");
@@ -3416,7 +3919,7 @@ function decidirVinculo(resumen, nombre){
           el contenido de ${esc(nombre)}.</button>
         <button class="b danger" id="dvSobre" ${bt}><b>Sobrescribirlo con lo de pantalla</b><br>Lo que tiene
           ${esc(nombre)} ahora se pierde.</button>
-        <button class="b" id="dvNo" ${bt}><b>No vincular</b><br>No se toca ni la pantalla ni el archivo.</button>
+        <button class="b" id="dvNo" data-foco ${bt}><b>No vincular</b><br>No se toca ni la pantalla ni el archivo.</button>
       </div>`);
     const o = $("#ovl");
     let hecho = false;
@@ -3448,6 +3951,7 @@ const PS = crearPersistencia({
                      + (d && d.meta && d.meta.titulo ? ' \u2014 "' + d.meta.titulo + '"' : ""),
   aviso:        (t, html) => modal(t, '<div class="abox">' + html + '</div>'),
   decidirVinculo,
+  confirmar:    (t, html, si) => confirmar(t, html, si, { peligro:true }),
   marcar:       pintarPildora,
   render:       () => sinPersistir(refresh),
   /* la vista (zoom y desplazamiento) no cuenta como cambio de contenido: mover
@@ -3522,9 +4026,10 @@ async function abrirArchivoModal(){
     bajar(slug() + "-ilegible.txt", new Blob([PS.crudoIlegible() || ""], { type:"text/plain;charset=utf-8" }));
     status("Contenido ilegible descargado");
   };
-  if($("#arReanudar")) $("#arReanudar").onclick = () => {
-    if(!confirm("Se descarta lo que estaba guardado en el navegador y se reanuda el autoguardado "
-      + "con lo que tienes en pantalla.\n\nContinuar?")) return;
+  if($("#arReanudar")) $("#arReanudar").onclick = async () => {
+    /* «no» vuelve al panel de archivo, como dejaba el confirm() de antes */
+    if(!await confirmar("Descartar y reanudar", "<p>Se descarta lo que estaba guardado en el navegador y se reanuda el autoguardado "
+      + "con lo que tienes en pantalla.</p>", "Descartar y reanudar", { peligro:true })){ abrirArchivoModal(); return; }
     PS.liberarLocal();
     closeModal();
     pintarPildora("Guardado en el navegador", "ok");
@@ -3532,14 +4037,15 @@ async function abrirArchivoModal(){
   };
   document.querySelectorAll("[data-bk]").forEach(b => b.onclick = () => restaurarRespaldo(+b.dataset.bk, bks));
 }
-function restaurarRespaldo(i, bks){
+async function restaurarRespaldo(i, bks){
   const r = bks[i];
   if(!r) return;
-  if(!confirm("Se reemplazara lo que tienes en pantalla por la version de "
-      + new Date(r.ts).toLocaleString() + " (" + r.resumen + ").\n\nContinuar?")) return;
+  if(!await confirmar("Restaurar un respaldo", "<p>Se reemplazará lo que tienes en pantalla por la versión de <b>"
+      + esc(new Date(r.ts).toLocaleString()) + "</b> (" + esc(r.resumen) + ").</p><p>Se puede deshacer con Ctrl+Z.</p>",
+      "Restaurar")){ abrirArchivoModal(); return; }
   let d;
   try { d = sanearEstado(JSON.parse(r.txt)); }
-  catch(e){ status(e instanceof SyntaxError ? "El respaldo esta ilegible" : "El respaldo no se puede usar: " + e.message); return; }
+  catch(e){ avisar(e instanceof SyntaxError ? "El respaldo está ilegible" : "El respaldo no se puede usar: " + e.message, "e"); return; }
   snap();
   const pila = undoStack;      /* aplicarEstado vacía la pila: así la restauración se deshace con Ctrl+Z */
   aplicarEstado(d);
@@ -3566,7 +4072,7 @@ function antesDeReemplazar(accion){
       <div class="btnrow" style="flex-direction:column;align-items:stretch;gap:8px">
         <button class="b on" id="rpCopia" ${bt}><b>Descargar copia</b><br>Baja lo de pantalla en un .org.json y después sigue.</button>
         <button class="b" id="rpSeguir" ${bt}><b>Continuar</b><br>Sigue sin descargar nada.</button>
-        <button class="b" id="rpCancelar" ${bt}><b>Cancelar</b><br>No se toca nada.</button>
+        <button class="b" id="rpCancelar" data-foco ${bt}><b>Cancelar</b><br>No se toca nada.</button>
       </div>`);
     const o = $("#ovl");
     let hecho = false;
@@ -3588,6 +4094,8 @@ function antesDeReemplazar(accion){
 function mostrarBloqueo(){
   const d = document.createElement("div");
   d.id = "lockLayer";
+  d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
+  d.setAttribute("aria-label", "Ya hay otra pestaña con esta herramienta");
   d.innerHTML = '<div class="lbox"><h2>Ya hay otra pestana con esta herramienta</h2>'
     + '<p>Dos pestanas abiertas comparten el mismo guardado: la ultima en escribir reemplaza '
     + 'lo de la otra sin avisar. Cierra la otra pestana y reintenta.</p>'
@@ -3598,6 +4106,7 @@ function mostrarBloqueo(){
   document.body.appendChild(d);
   $("#lkRetry").onclick = () => { d.remove(); arrancarApp(); };
   $("#lkForce").onclick = async () => { d.remove(); await PS.entrar({ alArrancar: alArrancar }); listo(); };
+  $("#lkRetry").focus();
 }
 function alArrancar(habia){
   if(!habia) S = demo();
@@ -3631,17 +4140,17 @@ function init(){
     const h = PS.archivo() || PS.pendiente();
     const r = await antesDeReemplazar("Nuevo organigrama");
     if(r === "cancelar") return;
-    if(r === null && !confirm("¿Empezar un organigrama en blanco?"
-      + (h ? "\n\n" + h.name + " no se toca: se desvincula y queda como está." : ""))) return;
+    if(r === null && !await confirmar("Nuevo organigrama", "<p>¿Empezar un organigrama en blanco?</p>"
+      + (h ? "<p><b>" + esc(h.name) + "</b> no se toca: se desvincula y queda como está.</p>" : ""), "Empezar en blanco")) return;
     const suelto = await soltarArchivo();
     snap(); S = blankState(); sel = S.root; refresh(); fitView();
-    if(suelto) status("Organigrama en blanco" + soltadoTxt(suelto));
+    if(suelto) avisar("Organigrama en blanco" + soltadoTxt(suelto), "i");
   };
   $("#btDemo").onclick = async () => {
     if(await antesDeReemplazar("Cargar el ejemplo") === "cancelar") return;
     const suelto = await soltarArchivo();
     snap(); S = demo(); sel = null; sinPersistir(refresh); fitView();
-    status("Organigrama de ejemplo cargado" + soltadoTxt(suelto));
+    (suelto ? avisar : status)("Organigrama de ejemplo cargado" + soltadoTxt(suelto));
   };
   $("#btOpen").onclick = () => $("#fileIn").click();
   $("#fileIn").onchange = ev => {
@@ -3665,11 +4174,12 @@ function init(){
   $("#btZoomIn").onclick = () => zoomTo(S.view.z * 1.15);
   $("#btZoomOut").onclick = () => zoomTo(S.view.z * .87);
   $("#btCoord").onclick = () => setCoord(!coordMode);
-  $("#btGuia").onclick = () => modal("Reglas para elaborar organigramas", normativaHTML());
+  $("#btGuia").onclick = () => mostrarPestana("normativa", true);   /* la revisión; las reglas, desde ahí */
   $("#btAbout").onclick = () => modal("Acerca de " + APP.nombre, acercaHTML());
   $("#btTheme").onclick = () => setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
   $("#foot").innerHTML = `<b>${APP.nombre}</b> ${APP.version}`;
 
+  initPestanas();
   TITULO0 = document.title;
   pintarDestino();
   let th = "light";

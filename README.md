@@ -13,15 +13,21 @@ en **PNG hasta 8x, SVG vectorial y PDF**.
 1. Abre `organigrama.html` (doble clic). Arranca con un organigrama de ejemplo; **Nuevo** parte en
    blanco y **Ejemplo** recarga la demo.
 2. Selecciona una caja y agrega unidades desde la paleta izquierda, o con el teclado:
-   `Tab` = unidad subordinada, `Enter` = unidad hermana, `Supr` = eliminar.
-3. Escribe el nombre en el panel derecho (o doble clic sobre la caja). El trazado se reacomoda solo:
+   `Tab` = unidad subordinada, `Enter` = unidad hermana, `Supr` = eliminar. Con el foco en el
+   lienzo, las flechas recorren las cajas: ↑ jefe, ↓ primera subordinada, ← → hermanas del año.
+3. Escribe el nombre en el panel derecho, pestaña **Unidad** (o doble clic sobre la caja). Los campos
+   poco usados (banda, escalonado, colores, funciones) están bajo **Avanzado**.
+   El panel tiene cuatro pestañas: *Unidad*, *Organigrama* (cajetín, presentación y colores),
+   *Plantilla y años* y *Normativa*.
+   El trazado se reacomoda solo: El trazado se reacomoda solo:
    nunca hay que mover cajas ni alinear líneas.
    Si vas a levantar la plantilla, llena también **N.º de personas** y, si quieres el resumen
    agrupado, **Categoría de cargo** (Directivo, Administrativo, Operativo, Técnico, Médico… la que uses).
 4. Para cambiar de jefe: **arrastra una caja sobre otra**, o usa "Depende de" en el panel.
 5. Llena el **cajetín** (título, unidad responsable, fecha de actualización). Es lo que exige el
    criterio de vigencia y lo primero que revisa quien aprueba el documento.
-6. Revisa el panel **Normativa**: marca en vivo lo que incumple y lo que ya cumple.
+6. Revisa la pestaña **Normativa** (o el botón **Normativa** de la barra, que lleva el contador):
+   marca en vivo lo que incumple y lo que ya cumple.
 7. Guarda con **Guardar** (`.org.json`) o exporta a **PNG / SVG / PDF**.
 
 Atajos: rueda = zoom · arrastrar el fondo = mover · `Ctrl+Z` / `Ctrl+Y` = deshacer/rehacer ·
@@ -33,7 +39,7 @@ redibujan el organigrama, así que siguen siendo inmediatos con cientos de cajas
 
 ## Plantilla: personas por caja y resumen
 
-Panel **Plantilla** (derecha). Es la clasificación normativa *de puestos y plazas*: el organigrama
+Pestaña **Plantilla y años** (derecha). Es la clasificación normativa *de puestos y plazas*: el organigrama
 consigna el número de plazas de cada unidad.
 
 - **Sello `n`** arriba a la derecha de la caja: personas en esa unidad.
@@ -54,10 +60,18 @@ estructural.
 ## Años del plan: crecimiento en un solo archivo
 
 Un mismo archivo guarda la estructura de todos los años. El selector **Año** de la barra cambia lo
-que se ve y lo que se edita; con el botón **+** se agrega el año siguiente.
+que se ve y lo que se edita; con el botón **+** se agrega el año siguiente. Sobre el lienzo, una
+**franja de color** dice siempre qué año editas y qué pasa con lo que cambies: gris en un año
+*histórico* («lo que cambies se queda en 2025»), verde en el *vigente* y naranja en una *propuesta*
+(«los cambios rigen desde 2027 en adelante»). Sus flechas pasan al año anterior o siguiente, y su
+menú **Año ▾** reúne todo lo de años: agregar el siguiente o uno anterior, elegir el vigente,
+quitar un año y partir de uno.
+- **Depende de** es un árbol con buscador: muestra solo las unidades del año que ves, con sangría por
+  nivel, y al escribir filtra por nombre (sin importar tildes) dejando a la vista a sus jefes. Se usa
+  con el ratón o con ↑ ↓ Enter Esc.
 
-- **Años anteriores y posteriores.** En el panel Plantilla, los botones a cada lado de la fila de
-  años agregan el siguiente o uno anterior. Un año anterior **arranca como copia del primero**: solo
+- **Años anteriores y posteriores.** El menú **Año ▾** de la franja (o los botones de la pestaña
+  Plantilla y años) agrega el siguiente o uno anterior. Un año anterior **arranca como copia del primero**: solo
   marcas ahí lo que era distinto (menos gente, o cargos que aún no existían, con *Existe desde*).
   Al agregarlo, los valores del año que dejaba de ser el primero quedan anclados, así que editar el
   año nuevo no mueve los que ya tenías.
@@ -134,7 +148,7 @@ Respecto del año anterior, en el año que estás viendo:
 - **Sello `-n`** atenuado = plazas que se reducen.
 - **Cuadro de crecimiento** dentro del gráfico: cargos nuevos y sus plazas, ampliación de cargos
   existentes, reducciones, bajas, cargos reasignados y el total del año.
-- El color del resalte se cambia en el panel Plantilla; todo el resalte se apaga con un interruptor.
+- El color del resalte se cambia en la pestaña Plantilla y años; todo el resalte se apaga con un interruptor.
 - El **CSV trae una columna de personas por año**, más *Existe desde* y *Baja en*: ese es el archivo
   para presupuestar el crecimiento en Excel.
 
@@ -161,9 +175,9 @@ extendida en empresa privada, pero no es la forma normativa. Las tres salidas co
 3. Si **son pares de distinto grado**, misma altura y la diferencia va dentro de la caja
    (cargo o categoría), no en la geometría.
 
-El panel Normativa reporta el escalonado como desviación, y lo marca como incumplimiento si el
-desplazamiento es tan grande que se lee como otro nivel. El botón **Normativa** trae esta misma
-explicación para citarla.
+La pestaña Normativa reporta el escalonado como desviación, y lo marca como incumplimiento si el
+desplazamiento es tan grande que se lee como otro nivel. El botón **Reglas de graficación** de esa
+pestaña trae esta misma explicación para citarla.
 
 ## Bandas de nivel: alinear por rango del puesto
 
@@ -248,7 +262,7 @@ una sola línea por superior y niveles alineados.
 **Fuente normativa:** no existe norma ISO para organigramas. Se aplica la doctrina de
 Enrique B. Franklin Fincowsky, *Organización de Empresas* (McGraw-Hill), recogida en las guías
 técnicas oficiales para la elaboración de organigramas (USAC 2024, Gobierno de Jalisco, IPN y
-municipios de México). El botón **Normativa** de la barra superior tiene el detalle citable.
+municipios de México). El botón **Reglas de graficación** de la pestaña Normativa tiene el detalle citable.
 
 ## Exportación
 
@@ -316,7 +330,9 @@ Las tres guardas, aplicadas:
    no te deje fuera de tu herramienta.
 
 Los avisos salen en la capa propia de la herramienta, nunca en un `alert()` que se cierra con Enter
-sin leerse. Y al cerrar con cambios pendientes, el navegador pregunta.
+sin leerse; en las confirmaciones el foco empieza en *Cancelar*, y cerrar el aviso equivale a no.
+Los mensajes importantes (un cambio de jefe rechazado, un consejo readscrito solo) quedan 8 s abajo a
+la derecha y se cierran con ✕. Y al cerrar con cambios pendientes, el navegador pregunta.
 
 > Al aplicar el patrón aquí apareció un hueco en el módulo original: `guardarLocal()` escribía el
 > estado en memoria sin comprobar nada, y `beforeunload` la llama siempre. Si la restauración
