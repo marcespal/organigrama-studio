@@ -3228,13 +3228,20 @@ function crearPersistencia(cfg) {
 
     /* decidirVinculo(resumen, nombre) -> Promise<"cargar"|"sobrescribir"|"cancelar">
        Qué hacer al vincular un archivo con contenido distinto del de pantalla.
-       El confirm() de aquí solo tiene dos salidas y Cancelar sobrescribe:
-       ponle una capa con tres, donde cerrarla sea "cancelar". */
-    decidirVinculo: (resumen, nombre) => Promise.resolve(global.confirm(
-      "El archivo contiene " + resumen + ".\n\n" +
-      "Aceptar: cargar el archivo y reemplazar lo que tienes en pantalla.\n" +
-      "Cancelar: conservar lo de pantalla y sobrescribir el archivo con ello.")
-      ? "cargar" : "sobrescribir"),
+       El confirm() de aquí es el último recurso (pregunta en dos pasos):
+       ponle una capa con tres botones, donde cerrarla sea "cancelar". */
+    decidirVinculo: (resumen, nombre) => {
+      /* en dos pasos, como en el repo del patrón (v1.2): cancelar nunca sobrescribe */
+      if (global.confirm("«" + nombre + "» contiene " + resumen + " y no coincide con lo " +
+            "que tienes en pantalla.\n\n" +
+            "Aceptar: cargar el archivo y reemplazar lo de pantalla.\n" +
+            "Cancelar: ver las otras opciones."))
+        return Promise.resolve("cargar");
+      return Promise.resolve(global.confirm("¿Sobrescribir «" + nombre + "» con lo que " +
+            "tienes en pantalla?\n\n" +
+            "Aceptar: sobrescribir el archivo.\n" +
+            "Cancelar: no vincular; el archivo queda intacto.") ? "sobrescribir" : "cancelar");
+    },
 
     /* confirmar(titulo, htmlCuerpo, textoSi) -> Promise<boolean>. Como aviso:
        el confirm() de aquí es el último recurso; ponle tu capa, donde
