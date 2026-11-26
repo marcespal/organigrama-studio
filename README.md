@@ -26,6 +26,10 @@ en **PNG hasta 8x, SVG vectorial y PDF**.
 
 Atajos: rueda = zoom · arrastrar el fondo = mover · `Ctrl+Z` / `Ctrl+Y` = deshacer/rehacer ·
 `Ctrl+S` = guardar. El organigrama se autoguarda en el navegador (localStorage) en cada cambio.
+Cada `Ctrl+Z` deshace una edición entera de un campo del panel (el nombre, las personas, un color),
+no tecla por tecla; dentro de un campo de texto, `Ctrl+Z` es el deshacer del propio texto. **Nuevo**,
+**Ejemplo** y restaurar un respaldo también se deshacen. Seleccionar, desplazar y hacer zoom no
+redibujan el organigrama, así que siguen siendo inmediatos con cientos de cajas.
 
 ## Plantilla: personas por caja y resumen
 
@@ -72,7 +76,11 @@ que se ve y lo que se edita; con el botón **+** se agrega el año siguiente.
   todos los años.
 - **Quitar un cargo mira el año**: si existe en otros años, *Supr* ofrece quitarlo solo del que
   estás viendo (en el primero: nace después; en el último: se da de baja; en uno del medio: baja
-  desde ahí) o, aparte, eliminarlo de todos los años.
+  desde ahí) o, aparte, eliminarlo de todos los años. *Eliminar de todos los años* borra el cargo y
+  lo que depende de él en todos sus años; lo que dependía de él solo algunos años se conserva y, en
+  esos años, sube al jefe que tenía el cargo. El aviso dice cuántas unidades se borran y cuántas suben.
+- **Volver al jefe del año anterior** deshace la reasignación: la caja deja de marcarse como
+  *cambia de jefe*.
 - **Quitar un año**: el botón quita el que estás viendo, y solo si es el primero o el último — sacar
   uno del medio dejaría huecos en los arrastres y en las reasignaciones. Si quitas el primero, el
   siguiente vuelve a ser el base con sus propios valores. Los cargos que solo existían en el año
@@ -287,7 +295,8 @@ el módulo va incrustado en el archivo, así que sigue siendo un solo HTML.
   el botón pasa a `Reconectar`. Si el archivo coincide con la pantalla, reconecta sin preguntar.
   Si no coincide, pregunta con tres botones: *Cargar el archivo*, *Sobrescribirlo con lo de
   pantalla* o *No vincular* (cerrar el aviso equivale a no vincular). `Abrir`, `Nuevo` y `Ejemplo`
-  desvinculan primero el archivo, que queda intacto. Es lo que sobrevive a que se borren los datos del
+  desvinculan primero el archivo, que queda intacto. Si lo de pantalla no está en ningún archivo,
+  `Nuevo` y `Ejemplo` ofrecen antes *Descargar copia*, *Continuar* o *Cancelar*. Es lo que sobrevive a que se borren los datos del
   navegador o a que muevas la herramienta de carpeta — el caso en el que `localStorage` desaparece
   sin que nada falle visiblemente.
 - **Respaldos**: las 3 versiones anteriores a cada escritura, en IndexedDB, restaurables desde el
@@ -299,7 +308,9 @@ Las tres guardas, aplicadas:
    reconectar el archivo recordado. Si lo guardado en el navegador no se puede leer, el autoguardado
    **queda en pausa** y se ofrece descargar ese contenido tal cual antes de descartarlo.
 2. **Nunca se escribe vacío sobre contenido.** Si la pantalla está en blanco (o con el ejemplo sin
-   tocar) y el archivo vinculado tiene un organigrama, no se escribe: se desvincula y se avisa.
+   tocar) y el archivo vinculado tiene un organigrama, no se escribe: se desvincula y se avisa. Lo
+   mismo en el navegador: si la pantalla está sin trabajo y localStorage tiene un organigrama, se
+   conserva lo guardado (antes, *Ejemplo* y cerrar la pestaña lo reemplazaba).
 3. **Una sola pestaña a la vez.** Dos pestañas comparten el guardado y se pisan. La segunda queda
    bloqueada, siempre con salida (*reintentar* y *abrir de todos modos*), para que un falso positivo
    no te deje fuera de tu herramienta.

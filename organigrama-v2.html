@@ -340,6 +340,20 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const hoy = () => new Date().toISOString().slice(0,10);
 const fechaLarga = iso => { const p = String(iso).split("-"); return p.length === 3 ? p[2]+"/"+p[1]+"/"+p[0] : iso; };
 const num = (v,d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+/* número de un campo: vacío o inválido devuelve null (no se cambia nada) y
+   lo demás se limita al min/max del propio campo */
+function numCampo(e){
+  if(String(e.value).trim() === "") return null;
+  let v = parseFloat(e.value);
+  if(!isFinite(v)) return null;
+  const lo = parseFloat(e.min), hi = parseFloat(e.max);
+  if(isFinite(lo)) v = Math.max(lo, v);
+  if(isFinite(hi)) v = Math.min(hi, v);
+  return v;
+}
+/* #abc es válido en CSS, pero <input type=color> solo entiende #rrggbb */
+const hex6 = v => typeof v === "string" && /^#[0-9a-fA-F]{3}$/.test(v)
+  ? "#" + v.slice(1).split("").map(c => c + c).join("") : v;
 
 /* ============================ TIPOS DE UNIDAD ============================
    arbol:true  -> ocupa un nivel jerárquico (cuelga en el peine de mando)
@@ -420,8 +434,17 @@ const reasignadaEn = (n, y) => { y = (y == null ? anioAct() : y);
 const aniosReasignada = n => Object.keys(n.parentAnio || {}).map(Number).sort((a,b)=>a-b)
   .filter(a => n.parentAnio[String(a)] && S.nodes[n.parentAnio[String(a)]]);
 /* ¿la unidad y todos sus jefes de ese año existen? Un ciclo de jefes nunca
-   llega al órgano máximo: esa cadena no se ve, y se corta al repetir */
+   llega al órgano máximo: esa cadena no se ve, y se corta al repetir.
+   Mientras se dibuja, la respuesta sale del índice del año (ver conIndice). */
 function visibleEn(id, y){
+  if(IDX){
+    const I = indiceAnio(y);
+    if(!(id in I.vis)) I.vis[id] = visibleCalc(id, y);
+    return I.vis[id];
+  }
+  return visibleCalc(id, y);
+}
+function visibleCalc(id, y){
   let cur = id;
   const vis = {};
   while(cur){
@@ -505,8 +528,23 @@ const tienePlazas = n => plazasEn(n, anioAct()) !== null;
 const plazasProp = n => plazasEn(n, anioAct()) || 0;
 function totalArea(id){
   const y = anioAct();
+  if(IDX){                               /* dibujando: un solo recorrido de abajo hacia arriba */
+    const I = indiceAnio(y);
+    if(!I.area) I.area = Object.create(null);
+    return areaMemo(id, I.area, Object.create(null));
+  }
   let t = visibleEn(id, y) ? plazasProp(S.nodes[id]) : 0;
   descendientes(id).forEach(x => { if(S.nodes[x] && visibleEn(x, y)) t += plazasProp(S.nodes[x]); });
+  return t;
+}
+/* cada unidad se suma una vez por dibujo. Una unidad dentro de un ciclo de
+   jefes no se ve, ni nada de lo que cuelga de ella: aporta 0 */
+function areaMemo(id, memo, enCurso){
+  if(id in memo) return memo[id];
+  enCurso[id] = 1;
+  let t = visibleEn(id, anioAct()) ? plazasProp(S.nodes[id]) : 0;
+  kidsAll(id).forEach(k => { if(!enCurso[k.id]) t += areaMemo(k.id, memo, enCurso); });
+  memo[id] = t;
   return t;
 }
 const totalGeneral = () => { const y = anioAct();
@@ -570,7 +608,8 @@ function areaDe(id){
   }
   return null;
 }
-const areasDeclaradas = () => Object.values(S.nodes).filter(n => n.areaColor);
+/* solo las áreas que existen en el año que se ve: la simbología no declara lo que no está dibujado */
+const areasDeclaradas = () => Object.values(S.nodes).filter(n => n.areaColor && visibleEn(n.id, anioAct()));
 /* escalonado: baja la caja respecto de sus pares sin cambiarle el nivel jerárquico */
 function desnivelDe(id){
   const n = S.nodes[id];
@@ -611,10 +650,36 @@ let CAJ = null, LEY = null, RES = null;  /* cajetín, leyenda y cuadro resumen *
 let BAN = null;                          /* bandas de nivel jerárquico */
 let coordMode = false, coordFrom = null;
 let undoStack = [], redoStack = [], saveTimer = null;
+let campoEnEdicion = null;      /* campo del panel con su foto de deshacer ya tomada */
+let IDX = null;                 /* índice por año, solo mientras se dibuja */
 const LS_KEY = "org-studio-v2", LS_THEME = "org-studio-theme";
 
+/* ============================ ÍNDICE POR AÑO =============================
+   Dibujar pregunta miles de veces "¿quién depende de X?" y "¿existe X este
+   año?". Mientras se dibuja el estado no cambia, así que se responde una vez
+   por año y se reutiliza. El índice vive solo dentro de conIndice(): fuera,
+   cada función calcula sobre el estado actual, así que ninguna operación que
+   modifique S puede leer un índice viejo.
+   ======================================================================== */
+function conIndice(fn){
+  if(IDX) return fn();
+  IDX = Object.create(null);
+  try { return fn(); } finally { IDX = null; }
+}
+function indiceAnio(y){
+  if(IDX[y]) return IDX[y];
+  const I = IDX[y] = { hijos:Object.create(null), vis:Object.create(null),
+    tree:Object.create(null), side:Object.create(null), area:null };
+  Object.values(S.nodes).forEach(n => {
+    const p = padreEn(n.id, y);
+    if(p != null) (I.hijos[p] || (I.hijos[p] = [])).push(n);
+  });
+  Object.keys(I.hijos).forEach(p => I.hijos[p].sort((a,b) => (a.ord-b.ord) || a.id.localeCompare(b.id)));
+  return I;
+}
 function kidsAll(id){
   const y = anioAct();
+  if(IDX) return indiceAnio(y).hijos[id] || [];
   return Object.values(S.nodes).filter(n => padreEn(n.id, y) === id)
     .sort((a,b) => (a.ord-b.ord) || a.id.localeCompare(b.id));
 }
@@ -632,8 +697,14 @@ function descendientesTodos(id, acc, vis){
   return acc;
 }
 /* las que se dibujan: solo las que existen en el año activo */
-const kidsTree = id => kidsAll(id).filter(n => TIPOS[n.tipo].arbol && visibleEn(n.id, anioAct()));
-const kidsSide = id => kidsAll(id).filter(n => !TIPOS[n.tipo].arbol && visibleEn(n.id, anioAct()));
+const kidsTree = id => kidsDe(id, true);
+const kidsSide = id => kidsDe(id, false);
+function kidsDe(id, arbol){
+  const f = () => kidsAll(id).filter(n => TIPOS[n.tipo].arbol === arbol && visibleEn(n.id, anioAct()));
+  if(!IDX) return f();
+  const I = indiceAnio(anioAct()), m = arbol ? I.tree : I.side;
+  return m[id] || (m[id] = f());
+}
 function descendientes(id, acc, vis){
   acc = acc || []; vis = vis || { [id]:1 };   /* visitados: un ciclo de jefes no recursa sin fin */
   kidsAll(id).forEach(k => {
@@ -658,25 +729,38 @@ function normalizarOrden(pid){
 }
 
 /* ================================ HISTORIAL ============================== */
+const fotoEstado = () => JSON.stringify({ nodes:S.nodes, root:S.root, meta:S.meta, cfg:S.cfg, rel:S.rel });
 function snap(){
-  undoStack.push(JSON.stringify({ nodes:S.nodes, root:S.root, meta:S.meta, cfg:S.cfg, rel:S.rel }));
+  const t = fotoEstado();
+  campoEnEdicion = null;             /* lo próximo que se escriba en un campo es otra edición */
+  if(undoStack[undoStack.length-1] !== t) undoStack.push(t);   /* dos fotos iguales seguidas no suman */
   if(undoStack.length > 80) undoStack.shift();
   redoStack = [];
+}
+function botonesDeshacer(){
+  $("#btUndo").disabled = !undoStack.length;
+  $("#btRedo").disabled = !redoStack.length;
 }
 function aplicar(str){
   const d = JSON.parse(str);
   S.nodes = d.nodes; S.root = d.root; S.meta = d.meta; S.cfg = d.cfg; S.rel = d.rel || [];
   if(!S.nodes[sel]) sel = null;
 }
+/* una foto igual a la pantalla (un campo que se tocó sin cambiar nada, un
+   cambio rechazado) no gasta un Ctrl+Z */
 function undo(){
-  if(!undoStack.length) return;
-  redoStack.push(JSON.stringify({ nodes:S.nodes, root:S.root, meta:S.meta, cfg:S.cfg, rel:S.rel }));
-  aplicar(undoStack.pop()); refresh(); status("Deshecho");
+  const ahora = fotoEstado();
+  while(undoStack.length && undoStack[undoStack.length-1] === ahora) undoStack.pop();
+  if(!undoStack.length){ botonesDeshacer(); return; }
+  redoStack.push(ahora);
+  aplicar(undoStack.pop()); campoEnEdicion = null; refresh(); status("Deshecho");
 }
 function redo(){
-  if(!redoStack.length) return;
-  undoStack.push(JSON.stringify({ nodes:S.nodes, root:S.root, meta:S.meta, cfg:S.cfg, rel:S.rel }));
-  aplicar(redoStack.pop()); refresh(); status("Rehecho");
+  const ahora = fotoEstado();
+  while(redoStack.length && redoStack[redoStack.length-1] === ahora) redoStack.pop();
+  if(!redoStack.length){ botonesDeshacer(); return; }
+  undoStack.push(ahora);
+  aplicar(redoStack.pop()); campoEnEdicion = null; refresh(); status("Rehecho");
 }
 
 /* ============================== TEXTO EN CAJA ============================ */
@@ -935,6 +1019,7 @@ function resumenFilas(){
     F.push({ t:"h", k:"POR CARGO" });
     const g = {};
     Object.values(S.nodes).forEach(n => {
+      if(!visibleEn(n.id, anioAct())) return;    /* solo lo que existe en el año: cierra contra el total */
       const v = plazasProp(n);
       if(!v) return;
       const k = (n.categoria || "").trim() || "Sin categoría";
@@ -964,9 +1049,9 @@ function bboxTotal(){
   return { x, y, w: x2-x, h: y2-y };
 }
 function relsUsadas(){
-  const set = {};
-  Object.values(S.nodes).forEach(n => { if(n.parent) set[TIPOS[n.tipo].rel] = 1; });
-  if(S.rel.length) set.coord = 1;
+  const set = {}, y = anioAct();     /* los trazos que se dibujan en el año que se ve */
+  Object.values(S.nodes).forEach(n => { if(n.parent && visibleEn(n.id, y)) set[TIPOS[n.tipo].rel] = 1; });
+  if(S.rel.some(r => visibleEn(r.a, y) && visibleEn(r.b, y))) set.coord = 1;
   return Object.keys(RELS).filter(k => set[k]);
 }
 
@@ -1235,19 +1320,28 @@ function svgCSS(){
 function mundoSVG(){
   return bandasSVG() + lineasSVG() + nodosSVG() + cajetinSVG();
 }
-function renderCanvas(){
+function renderCanvas(){ conIndice(dibujarLienzo); }
+function dibujarLienzo(){
   layout();
   $("#svgDefs").innerHTML = `<style>${svgCSS()}</style>`;
   $("#svg").style.background = S.cfg.colLienzo;
+  aplicarVista();
+  $("#world").innerHTML = mundoSVG();
+  pintarHud();
+}
+/* desplazar y hacer zoom solo mueven o escalan el dibujo: no se recalcula nada */
+function aplicarVista(){
   const v = S.view;
   $("#world").setAttribute("transform", `translate(${v.x},${v.y}) scale(${v.z})`);
-  $("#world").innerHTML = mundoSVG();
   $("#zoomLbl").textContent = Math.round(v.z*100) + "%";
+}
+function pintarHud(){
   const nn = Object.keys(S.nodes).length;
   const prof = Math.max.apply(null, Object.values(P).map(p => p.d)) + 1;
   $("#hud").innerHTML = `${nn} unidades · ${prof} niveles · ${S.cfg.modo === "vertical" ? "vertical" : "horizontal"}`;
 }
-function svgString(){
+function svgString(){ return conIndice(svgTexto); }
+function svgTexto(){
   /* lo exportado sale sin selección: al imprimir, el CSS de la página
      dibujaría el marco punteado de la caja elegida */
   const guarda = sel;
@@ -1296,7 +1390,7 @@ function auditar(){
      que "Preparador Físico" se repita en varios equipos es correcto */
   const vistos = {}, dup = [];
   vivos.forEach(n => {
-    const k = (n.parent || "-") + "|" + nomAnio(n).trim().toLowerCase();
+    const k = (padreEn(n.id, anioAct()) || "-") + "|" + nomAnio(n).trim().toLowerCase();   /* jefe del año que se ve */
     if(!nomAnio(n).trim()) return;
     if(vistos[k]) { if(dup.indexOf(nomAnio(n)) < 0) dup.push(nomAnio(n)); } else vistos[k] = 1;
   });
@@ -1312,7 +1406,7 @@ function auditar(){
 
   const malAdscritos = vivos.filter(n => {
     if(["consejo","comision","comisionIS"].indexOf(n.tipo) < 0 || !n.parent) return false;
-    const p = P[n.parent];
+    const p = P[padreEn(n.id, anioAct())];       /* el jefe del año que se ve, no el del año base */
     return p && p.d > 1;
   });
   if(malAdscritos.length) E("Consejos y comisiones permanentes deben ir <b>adscritos al órgano de dirección</b>, no a unidades operativas: "
@@ -1406,7 +1500,8 @@ function contraste(a, b){
 }
 
 /* ============================ PANEL DERECHO ============================== */
-function renderNode(){
+function renderNode(){ conIndice(panelUnidad); }
+function panelUnidad(){
   const box = $("#secNode");
   if(!sel || !S.nodes[sel]){
     box.innerHTML = `<h3>Unidad</h3><p class="empty">Selecciona una caja del organigrama.</p>
@@ -1415,8 +1510,9 @@ function renderNode(){
   }
   const n = S.nodes[sel], t = TIPOS[n.tipo], p = P[sel] || { d:0 };
   const padreHoy = padreEn(sel, anioAct());
+  const desc = descendientes(sel), suyas = new Set(desc);   /* una vez, no una por opción */
   const jefes = Object.values(S.nodes)
-    .filter(x => x.id !== sel && descendientes(sel).indexOf(x.id) < 0)
+    .filter(x => x.id !== sel && !suyas.has(x.id))
     .map(x => `<option value="${esc(x.id)}"${x.id===padreHoy?" selected":""}>${esc(nomAnio(x)||"(sin nombre)")}</option>`).join("");
   const reas = aniosReasignada(n);
   box.innerHTML = `<div id="ndTitle"><span>Unidad</span><em>nivel ${p.d+1}</em></div>
@@ -1442,8 +1538,8 @@ function renderNode(){
         ${aniosOrd().map(a => `<option value="${a}"${+n.hasta===a?" selected":""}>${a}${
           a < aniosOrd()[aniosOrd().length-1] ? " (se va en " + (a+1) + ")" : ""}</option>`).join("")}
       </select></div>
-      ${ n.hasta && descendientes(sel).length ? `<div class="alert w" style="margin-bottom:6px">Al terminar en ${n.hasta},
-        sus ${descendientes(sel).length} dependencia(s) también dejan de aparecer. Si se reubican, cámbialas de jefe.</div>` : "" }` : "" }
+      ${ n.hasta && desc.length ? `<div class="alert w" style="margin-bottom:6px">Al terminar en ${n.hasta},
+        sus ${desc.length} dependencia(s) también dejan de aparecer. Si se reubican, cámbialas de jefe.</div>` : "" }` : "" }
     <div class="f"><label>Categoría de cargo</label><input id="fCat" list="catList" placeholder="opcional" value="${esc(n.categoria||"")}"></div>
     <datalist id="catList">${categorias().map(k => `<option value="${esc(k)}"></option>`).join("")}</datalist>
     ${ kidsAll(sel).length ? `<p class="hint" style="margin:0 0 6px">Total del área con dependencias: <b>${totalArea(sel)}</b> personas.</p>` : "" }
@@ -1466,9 +1562,9 @@ function renderNode(){
       [["0","Alineado con sus pares"],["1","1 paso abajo"],["2","2 pasos abajo"],["3","3 pasos"],["4","4 pasos"]]
       .map(o => `<option value="${o[0]}"${desnivelDe(sel)===+o[0]?" selected":""}>${o[1]}</option>`).join("")
     }</select></div>` : "" }
-    <div class="f"><label>Color de esta caja</label><input type="color" id="fColor" value="${esc(n.color || S.cfg.colFondo)}"></div>
+    <div class="f"><label>Color de esta caja</label><input type="color" id="fColor" value="${esc(hex6(n.color || S.cfg.colFondo))}"></div>
     ${ n.color ? `<div class="btnrow"><button class="b" id="btNoColor">Quitar color propio</button></div>` : "" }
-    <div class="f"><label>Color del área</label><input type="color" id="fArea" value="${esc(n.areaColor || colorDe(sel) || S.cfg.colFondo)}"></div>
+    <div class="f"><label>Color del área</label><input type="color" id="fArea" value="${esc(hex6(n.areaColor || colorDe(sel) || S.cfg.colFondo))}"></div>
     ${ n.areaColor ? `<div class="btnrow"><button class="b" id="btNoArea">Quitar el área</button></div>`
       : (areaDe(sel) ? `<p class="hint" style="margin:0 0 6px">Hereda el color del área <b>${esc(nomAnio(areaDe(sel)))}</b>.</p>` : "") }
     <div class="f wide"><label>Funciones (una por línea)</label><textarea id="fFun" rows="3">${esc((n.funciones||[]).join("\n"))}</textarea></div>
@@ -1575,8 +1671,17 @@ function renderPres(){
     <div class="f chk"><input type="checkbox" id="pTint"${c.tintarStaff?" checked":""}><label>Tono distinto en asesorías</label></div>
     <div class="f chk"><input type="checkbox" id="pBan"${c.verBandas?" checked":""}><label>Rotular las bandas de nivel</label></div>
     ${ c.verBandas ? bandasEditor() : "" }`;
-  const bind = (id, fn) => { const e = $(id); e.oninput = e.onchange = () => {
-    fn(e.type==="checkbox" ? e.checked : num(e.value, 0) || e.value); autosave(); renderCanvas(); renderAudit(); }; };
+  /* Un número vacío o inválido no cambia nada (antes guardaba el texto y el
+     layout sumaba "190"+26), y se limita al min/max del campo. */
+  const bind = (id, fn) => { const e = $(id); e.oninput = e.onchange = ev => {
+    let v;
+    if(e.type === "checkbox") v = e.checked;
+    else if(e.type === "number"){
+      v = numCampo(e);
+      if(v === null){ if(ev.type === "change") renderPres(); return; }   /* al salir, vuelve a mostrar el valor vigente */
+      if(ev.type === "change" && String(v) !== e.value) e.value = v;
+    } else v = e.value;
+    fn(v); autosave(); renderCanvas(); renderAudit(); }; };
   bind("#pModo", v => c.modo = v);
   bind("#pW", v => c.w = v); bind("#pH", v => c.h = v);
   bind("#pGH", v => c.gapH = v); bind("#pGN", v => c.gapN = v);
@@ -1612,16 +1717,16 @@ function renderColor(){
   const c = S.cfg;
   $("#secColor").innerHTML = `<h3>Colores</h3>
     <div class="f tri" style="grid-template-columns:1fr 1fr">${Object.keys(PALETAS).map(k => `<button class="b" data-pal="${k}">${k}</button>`).join("")}</div>
-    <div class="f"><label>Fondo de caja</label><input type="color" id="cF" value="${esc(c.colFondo)}"></div>
-    <div class="f"><label>Borde de caja</label><input type="color" id="cB" value="${esc(c.colBorde)}"></div>
-    <div class="f"><label>Texto</label><input type="color" id="cT" value="${esc(c.colTexto)}"></div>
-    <div class="f"><label>Líneas</label><input type="color" id="cM" value="${esc(c.colMando)}"></div>
-    <div class="f"><label>Fondo del lienzo</label><input type="color" id="cL" value="${esc(c.colLienzo)}"></div>
+    <div class="f"><label>Fondo de caja</label><input type="color" id="cF" value="${esc(hex6(c.colFondo))}"></div>
+    <div class="f"><label>Borde de caja</label><input type="color" id="cB" value="${esc(hex6(c.colBorde))}"></div>
+    <div class="f"><label>Texto</label><input type="color" id="cT" value="${esc(hex6(c.colTexto))}"></div>
+    <div class="f"><label>Líneas</label><input type="color" id="cM" value="${esc(hex6(c.colMando))}"></div>
+    <div class="f"><label>Fondo del lienzo</label><input type="color" id="cL" value="${esc(hex6(c.colLienzo))}"></div>
     <div class="f chk"><input type="checkbox" id="cN"${c.porNivel?" checked":""}><label>Color por nivel jerárquico</label></div>
     ${ c.porNivel ? `<div class="f tri" style="margin-top:4px">${c.nivel.slice(0,3).map((v,i)=>
-        `<input type="color" data-niv="${i}" value="${esc(v)}" title="Nivel ${i+1}">`).join("")}</div>
+        `<input type="color" data-niv="${i}" value="${esc(hex6(v))}" title="Nivel ${i+1}">`).join("")}</div>
       <div class="f tri">${c.nivel.slice(3,6).map((v,i)=>
-        `<input type="color" data-niv="${i+3}" value="${esc(v)}" title="Nivel ${i+4}">`).join("")}</div>` : "" }
+        `<input type="color" data-niv="${i+3}" value="${esc(hex6(v))}" title="Nivel ${i+4}">`).join("")}</div>` : "" }
     <div class="f chk"><input type="checkbox" id="cU"${c.uniformidad?" checked":""}><label>Candado de uniformidad</label></div>
     <p class="hint">El candado no bloquea nada: avisa en el panel de normativa cuando una caja rompe la homogeneidad.</p>`;
   document.querySelectorAll("[data-pal]").forEach(b => b.onclick = () => {
@@ -1637,7 +1742,8 @@ function renderColor(){
     c.nivel[+inp.dataset.niv] = inp.value; autosave(); renderCanvas();
   });
 }
-function renderPlaza(){
+function renderPlaza(){ conIndice(panelPlantilla); }
+function panelPlantilla(){
   const c = S.cfg, tot = totalGeneral();
   const nodos = Object.values(S.nodes);
   const conDato = nodos.filter(tienePlazas).length;
@@ -1667,7 +1773,7 @@ function renderPlaza(){
     } title="${(anioAct()===A[0]||anioAct()===A[A.length-1])?"Quita "+anioAct()+" del plan":"Solo se puede quitar el primer o el último año. Para quedarte con uno, usa Partir de "+anioAct()}">Quitar ${anioAct()}</button>
       <button class="b" id="zPartir" title="Organigrama nuevo solo con ${anioAct()}, sin tocar el archivo actual">Partir de ${anioAct()}</button></div>`:""}
     ${A.length>1?`<div class="f chk"><input type="checkbox" id="zCrec"${c.verCrecimiento?" checked":""}><label>Resaltar crecimiento del año</label></div>
-      <div class="f"><label>Color del resalte</label><input type="color" id="zColNvo" value="${esc(c.colNuevoBorde)}"></div>`:""}
+      <div class="f"><label>Color del resalte</label><input type="color" id="zColNvo" value="${esc(hex6(c.colNuevoBorde))}"></div>`:""}
     <div class="f chk"><input type="checkbox" id="zPl"${c.verPlazas?" checked":""}><label>Mostrar n.º de personas en las cajas</label></div>
     <div class="f chk"><input type="checkbox" id="zAc"${c.verAcumulado?" checked":""}><label>Mostrar total acumulado por área (Σ)</label></div>
     <div class="f chk"><input type="checkbox" id="zRe"${c.verResumen?" checked":""}><label>Incluir cuadro resumen en el gráfico</label></div>
@@ -1849,10 +1955,14 @@ function partirDeEsteAnio(){
     };
   };
 }
-function exportCSV(){
+function exportCSV(){ conIndice(padronCSV); }
+function padronCSV(){
   layout();
   const A = aniosOrd();
-  const q = t => `"${String(t==null?"":t).replace(/"/g,'""')}"`;
+  /* Excel interpreta como fórmula un texto que empieza con = + - @ (o tab/retorno):
+     se le antepone ' . Solo en celdas de texto: los números van sin q() */
+  const q = t => { let s = String(t==null?"":t); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g,'""')}"`; };
   const L = [["Nivel","Banda visual","Area","Unidad","Tipo","Depende de (" + anioAct() + ")","Reasignaciones","Categoria de cargo",
     "Existe desde","Existe hasta"].concat(A.map(a => "Personas " + a)).concat(["Total del area " + anioAct(),"Titular"]).join(";")];
   const prof = {};
@@ -1877,7 +1987,7 @@ function exportCSV(){
   status("Padrón exportado en CSV con una columna por año");
 }
 function renderAudit(){
-  const A = auditar();
+  const A = conIndice(auditar);
   const e = A.filter(x => x.s==="e").length, w = A.filter(x => x.s==="w").length;
   const cls = e ? "e" : (w ? "w" : "ok");
   const txt = e ? e + " incumplimiento" + (e>1?"s":"") : (w ? w + " advertencia" + (w>1?"s":"") : "conforme");
@@ -1921,7 +2031,7 @@ function muestra(rel){
 function agregar(tipo, comoHermana){
   const base = sel && S.nodes[sel] ? S.nodes[sel] : S.nodes[S.root];
   let padre = base.id;
-  if(comoHermana && base.parent) padre = base.parent;
+  if(comoHermana && base.parent) padre = padreEn(base.id, anioAct()) || base.parent;   /* hermana en el año que se ve */
   if(!TIPOS[tipo].arbol && !comoHermana){
     /* consejos y comisiones se adscriben al órgano de dirección */
     if(["consejo","comision","comisionIS"].indexOf(tipo) >= 0){
@@ -1981,7 +2091,8 @@ function borrar(){
     <div class="btnrow" style="flex-direction:column;align-items:stretch;gap:8px">
       <button class="b on" id="bqAnio" style="text-align:left;white-space:normal;line-height:1.35">${txt}</button>
       <button class="b danger" id="bqTodo" style="text-align:left;white-space:normal;line-height:1.35">
-        <b>Eliminar de todos los años</b><br>Borra el cargo y lo que depende de él en cualquier año.</button>
+        <b>Eliminar de todos los años</b><br>Borra el cargo y lo que depende de él en todos sus años; lo que
+        dependía de él solo algunos años se conserva y sube a su jefe.</button>
     </div>`);
   $("#bqAnio").onclick = () => {
     closeModal(); snap(); op(); sel = padreEn(id, y) || S.root; refresh();
@@ -1990,30 +2101,107 @@ function borrar(){
   $("#bqTodo").onclick = () => { closeModal(); borrarDelTodo(); };
   $("#bqAnio").focus();
 }
+/* Eliminar de todos los años. Se borra el cargo y lo que depende de él
+   (directa o indirectamente) en TODOS los años en que existe. Lo que depende
+   de él solo algunos años se conserva: en esos años sube al jefe que el cargo
+   tenía ese año. Antes se borraba también, con sus otros años. */
+function planBorrado(id){
+  const A = aniosOrd(), base = anioBase();
+  const existe = (n, a) => (n.desde == null || n.desde === "" || a >= +n.desde)
+    && (n.hasta == null || n.hasta === "" || a <= +n.hasta);
+  const dependeEn = (m, a) => {
+    const vis = Object.create(null);
+    let cur = padreEn(m, a);
+    while(cur && !vis[cur]){ if(cur === id) return true; vis[cur] = 1; cur = padreEn(cur, a); }
+    return false;
+  };
+  const fuera = Object.create(null);   /* sin prototipo: un id puede llamarse "constructor" */
+  fuera[id] = 1;
+  Object.values(S.nodes).forEach(n => {
+    if(n.id === id || !n.parent) return;
+    let anios = A.filter(a => existe(n, a));
+    if(!anios.length) anios = A;
+    if(anios.every(a => dependeEn(n.id, a))) fuera[n.id] = 1;
+  });
+  /* desde una unidad que se borra, el primer jefe que queda en ese año */
+  const subir = (j, a) => {
+    const vis = Object.create(null);
+    while(j && fuera[j] && !vis[j]){ vis[j] = 1; j = padreEn(j, a); }
+    return j && !fuera[j] && S.nodes[j] ? j : S.root;
+  };
+  const nuevo = {};
+  Object.values(S.nodes).forEach(n => {
+    if(fuera[n.id] || !n.parent) return;
+    const toca = fuera[n.parent] || Object.keys(n.parentAnio || {}).some(k => fuera[n.parentAnio[k]]);
+    if(!toca) return;
+    const quiere = {};
+    A.forEach(a => { const p = padreEn(n.id, a); let q = fuera[p] ? subir(p, a) : p; if(q === n.id) q = S.root; quiere[a] = q; });
+    let pb = fuera[n.parent] ? subir(n.parent, base) : n.parent;
+    if(pb === n.id) pb = S.root;
+    nuevo[n.id] = { parent: pb, quiere };
+  });
+  return { fuera, nuevo, suben: Object.keys(nuevo) };
+}
+function aplicarBorrado(pl){
+  const A = aniosOrd(), base = anioBase();
+  pl.suben.forEach(id => {
+    const n = S.nodes[id];
+    n.parent = pl.nuevo[id].parent;            /* en el año base: el jefe que tenía el cargo borrado */
+    Object.keys(n.parentAnio || {}).forEach(k => { if(pl.fuera[n.parentAnio[k]]) delete n.parentAnio[k]; });
+  });
+  Object.keys(pl.fuera).forEach(id => { delete S.nodes[id]; });
+  /* año por año, de menor a mayor: donde el jefe heredado no es el que corresponde, se declara */
+  pl.suben.forEach(id => {
+    const n = S.nodes[id], q = pl.nuevo[id].quiere;
+    A.forEach(a => {
+      if(a <= base || padreEn(id, a) === q[a] || !S.nodes[q[a]]) return;
+      if(!n.parentAnio) n.parentAnio = {};
+      n.parentAnio[String(a)] = q[a];
+    });
+  });
+}
 function borrarDelTodo(){
   if(!sel || !S.nodes[sel] || !S.nodes[sel].parent) return;
-  const hijos = descendientesTodos(sel);   /* de cualquier año, para no dejar huérfanas */
-  if(hijos.length && !confirm(`Se eliminará "${nomAnio(S.nodes[sel])}" y ${hijos.length} unidad(es) que dependen de ella en algún año. ¿Continuar?`)) return;
-  snap();
-  const p = S.nodes[sel].parent;
-  const fuera = hijos.concat([sel]);
-  fuera.forEach(id => { delete S.nodes[id]; });
-  Object.values(S.nodes).forEach(n => {   /* limpia reasignaciones que apuntaban a lo borrado */
-    Object.keys(n.parentAnio || {}).forEach(k => { if(fuera.indexOf(n.parentAnio[k]) >= 0) delete n.parentAnio[k]; });
-  });
-  S.rel = S.rel.filter(r => S.nodes[r.a] && S.nodes[r.b]);
-  normalizarOrden(p);
-  sel = p; refresh();
+  const id = sel, n = S.nodes[id], y = anioAct(), nom = nomAnio(n);
+  const pl = planBorrado(id);
+  const nFuera = Object.keys(pl.fuera).length - 1, nSuben = pl.suben.length;
+  const hacer = () => {
+    snap();
+    const jefe = padreEn(id, y) || n.parent;
+    aplicarBorrado(pl);
+    S.rel = S.rel.filter(r => S.nodes[r.a] && S.nodes[r.b]);
+    const j = S.nodes[jefe] ? jefe : S.root;
+    normalizarOrden(j);
+    sel = j; refresh();
+    status(`"${nom}" eliminado de todos los años` + (nFuera ? ` con ${nFuera} dependencia(s)` : "")
+      + (nSuben ? `; ${nSuben} unidad(es) suben a su jefe` : ""));
+  };
+  if(!nFuera && !nSuben){ hacer(); return; }
+  const nombres = ids => ids.slice(0, 3).map(x => esc(nomAnio(S.nodes[x]) || "(sin nombre)")).join(", ") + (ids.length > 3 ? "…" : "");
+  modal("Eliminar " + esc(nom) + " de todos los años", `<div class="abox">
+      <p>Se elimina <b>${esc(nom)}</b> en todos los años${nFuera ? `, junto con <b>${nFuera}</b> unidad(es)
+        que dependen de él en todos los años en que existen (${nombres(Object.keys(pl.fuera).filter(x => x !== id))})` : ""}.</p>
+      ${nSuben ? `<p><b>${nSuben}</b> unidad(es) dependen de él solo en algunos años (${nombres(pl.suben)}): se conservan
+        y, en esos años, pasan a depender del jefe que el cargo tenía ese año.</p>` : ""}
+      <p>Se puede deshacer con Ctrl+Z.</p></div>
+    <div class="btnrow"><button class="b danger" id="bdSi">Eliminar</button>
+      <button class="b" id="bdNo">Cancelar</button></div>`);
+  $("#bdSi").onclick = () => { closeModal(); hacer(); };
+  $("#bdNo").onclick = closeModal;
 }
 function mover(dir){
   if(!sel || !S.nodes[sel]) return;
-  const n = S.nodes[sel];
+  const n = S.nodes[sel], y = anioAct();
   if(!n.parent) return;
-  const h = kidsAll(n.parent), i = h.indexOf(n);
-  const j = i + dir;
-  if(j < 0 || j >= h.length) return;
+  /* entre las hermanas que se ven en este año: con el jefe de ese año (con el
+     del año base, una unidad reasignada no estaba en la lista y fallaba) */
+  const arbol = TIPOS[n.tipo].arbol;
+  const h = kidsAll(padreEn(n.id, y)).filter(k => TIPOS[k.tipo].arbol === arbol && visibleEn(k.id, y));
+  const i = h.indexOf(n), j = i + dir;
+  if(i < 0 || j < 0 || j >= h.length) return;     /* se sale antes de la foto: nada que deshacer */
   snap();
-  const a = h[i].ord; h[i].ord = h[j].ord; h[j].ord = a;
+  const a = h[i].ord, b = h[j].ord;
+  if(a !== b){ h[i].ord = b; h[j].ord = a; } else h[i].ord = b + dir*.5;   /* empate: el id decidía el orden */
   refresh();
 }
 /* Cambia el jefe en el año y: en el año base es un cambio estructural; en
@@ -2025,11 +2213,26 @@ function fijarJefe(n, y, nuevoPadre){
     Object.keys(n.parentAnio || {}).forEach(k => { if(n.parentAnio[k] === nuevoPadre) delete n.parentAnio[k]; });
   } else {
     if(!n.parentAnio) n.parentAnio = {};
-    n.parentAnio[String(y)] = nuevoPadre;        /* reorganización a partir de ese año */
+    /* volver al jefe del año anterior no es una reasignación: se quita, como
+       hace fijarTitulo con el nombre (antes quedaba "antes A, ahora A") */
+    delete n.parentAnio[String(y)];
+    if(padreEn(n.id, y) !== nuevoPadre) n.parentAnio[String(y)] = nuevoPadre;   /* reorganización desde ese año */
   }
   if(s != null && esHistorico(y) && padreEn(n.id, s) !== jefeSig){
     if(!n.parentAnio) n.parentAnio = {};
     n.parentAnio[String(s)] = jefeSig;           /* el año siguiente conserva su jefe */
+  }
+  limpiarReasignaciones(n);
+}
+/* Una reasignación igual al jefe del año anterior no cambia nada pero marca
+   la caja como reasignada: se quita, solo si de verdad nada cambia. */
+function limpiarReasignaciones(n){
+  const A = aniosOrd(), m = n.parentAnio || {};
+  for(let i = 1; i < A.length; i++){
+    const k = String(A[i]), v = m[k];
+    if(v == null || padreEn(n.id, A[i-1]) !== v) continue;
+    delete m[k];
+    if(padreEn(n.id, A[i]) !== v) m[k] = v;
   }
 }
 /* Primer año en que la unidad quedaría colgando de sí misma. Se revisan
@@ -2273,14 +2476,13 @@ function autosave(){
 }
 function refresh(){
   _gate();
-  renderCanvas(); renderAnios(); renderNode(); renderMeta(); renderPres(); renderColor(); renderPlaza(); renderAudit(); renderRels();
+  conIndice(() => { renderCanvas(); renderAnios(); renderNode(); renderMeta(); renderPres(); renderColor(); renderPlaza(); renderAudit(); renderRels(); });
   pintarDestino();   /* desvincular no pasa por marcar(): el destino se repinta aquí */
-  $("#btUndo").disabled = !undoStack.length;
-  $("#btRedo").disabled = !redoStack.length;
+  botonesDeshacer();
   autosave();
 }
 function fitView(){
-  layout();
+  conIndice(layout);
   const b = bboxTotal(), st = $("#stage").getBoundingClientRect();
   const z = Math.min(3, Math.max(.12, Math.min((st.width - 60)/Math.max(1,b.w), (st.height - 60)/Math.max(1,b.h))));
   S.view.z = z;
@@ -2295,11 +2497,25 @@ function zoomTo(z, cx, cy){
   v.x = px - (px - v.x) * (nz/v.z);
   v.y = py - (py - v.y) * (nz/v.z);
   v.z = nz;
-  renderCanvas();
+  aplicarVista();
 }
 function aMundo(ev){
   const r = $("#svg").getBoundingClientRect(), v = S.view;
   return { x:(ev.clientX - r.left - v.x)/v.z, y:(ev.clientY - r.top - v.y)/v.z };
+}
+/* Elegir una caja no cambia el organigrama: se mueve el marco de selección y
+   se repinta el panel. Sin layout y sin autoguardado. */
+function seleccionar(id){
+  sel = id;
+  document.querySelectorAll("#world .nd.sel").forEach(e => e.classList.remove("sel"));
+  const g = id ? document.querySelector('#world .nd[data-id="' + CSS.escape(id) + '"]') : null;
+  if(g) g.classList.add("sel");
+  renderNode();
+}
+/* fin de un arrastre: quita las marcas y devuelve el rótulo del lienzo */
+function soltarArrastre(){
+  document.querySelectorAll("#world .nd.drag, #world .nd.tgt").forEach(e => e.classList.remove("drag", "tgt"));
+  pintarHud();
 }
 function nodoEn(pt, excluir){
   const ids = Object.keys(P).filter(id => S.nodes[id] && (!excluir || excluir.indexOf(id) < 0));
@@ -2325,10 +2541,10 @@ function initEventos(){
       return;
     }
     if(id){
-      sel = id; renderNode(); renderCanvas();
-      drag = { id, x0:ev.clientX, y0:ev.clientY, activo:false, excluir:[id].concat(descendientes(id)) };
+      seleccionar(id);
+      drag = { id, x0:ev.clientX, y0:ev.clientY, activo:false, excluir:[id].concat(conIndice(() => descendientes(id))) };
     } else {
-      sel = null; renderNode(); renderCanvas();
+      seleccionar(null);
       pan = { x:ev.clientX, y:ev.clientY, vx:S.view.x, vy:S.view.y };
       svg.classList.add("panning");
     }
@@ -2337,7 +2553,7 @@ function initEventos(){
     if(pan){
       S.view.x = pan.vx + (ev.clientX - pan.x);
       S.view.y = pan.vy + (ev.clientY - pan.y);
-      renderCanvas();
+      aplicarVista();
       return;
     }
     if(drag){
@@ -2359,14 +2575,15 @@ function initEventos(){
     if(pan){ pan = null; $("#svg").classList.remove("panning"); }
     if(drag){
       const d = drag; drag = null;
+      /* un clic ya seleccionó en mousedown: no hay nada que redibujar ni guardar */
       if(d.activo && d.target) reasignar(d.id, d.target);
-      else refresh();
+      if(d.activo) soltarArrastre();
     }
   });
   svg.addEventListener("dblclick", ev => {
     const id = nodoEn(aMundo(ev));
     if(!id) return;
-    sel = id; renderNode(); renderCanvas();
+    seleccionar(id);
     const f = $("#fTit"); if(f){ f.focus(); f.select(); }
   });
   svg.addEventListener("wheel", ev => {
@@ -2402,6 +2619,21 @@ function initEventos(){
     if(k === "Enter"){ ev.preventDefault(); agregar("linea", true); return; }
   });
   window.addEventListener("resize", () => renderCanvas());
+  /* Un Ctrl+Z deshace la edición entera de un campo del panel: ni tecla por
+     tecla ni todo lo escrito desde la última operación. La foto se toma con el
+     primer cambio tras entrar al campo, en fase de captura, o sea antes de que
+     el manejador del campo aplique el valor. Dentro de un campo de texto,
+     Ctrl+Z sigue siendo el deshacer del propio texto (como antes). */
+  const side = $("#side");
+  const alEditar = ev => {
+    const el = ev.target;
+    if(!/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el === campoEnEdicion) return;
+    snap(); campoEnEdicion = el;
+    botonesDeshacer();
+  };
+  side.addEventListener("input", alEditar, true);
+  side.addEventListener("change", alEditar, true);
+  side.addEventListener("focusout", ev => { if(ev.target === campoEnEdicion) campoEnEdicion = null; });
   setInterval(() => { if(Date.now() - _lastGate > 60000){ _lastGate = Date.now(); _gate(); } }, 15000);
 }
 function setCoord(on){
@@ -2601,9 +2833,27 @@ function crearPersistencia(cfg) {
      escritura. Se conserva el texto crudo para poder rescatarlo. */
   let ilegibleLocal = false, crudoLocal = null;
 
-  function guardarLocal() {
+  /* GUARDA 2 también en el navegador (añadido al módulo): una pantalla sin
+     trabajo —en blanco, o el ejemplo sin tocar— no reemplaza un trabajo
+     guardado. Sin esto, «Ejemplo» y cerrar la pestaña (beforeunload llama a
+     guardarLocal) borraba el organigrama del navegador. Lo guardado se queda;
+     en cuanto la pantalla tenga trabajo, se escribe como siempre. */
+  let protegidoLocal = false;
+  function hayTrabajoGuardado() {
+    let raw = null;
+    try { raw = localStorage.getItem(CLAVE); } catch (e) { return false; }
+    if (!raw) return false;
+    try { return !C.datosVacios(JSON.parse(raw)); }
+    catch (e) { return true; }               // ilegible: tampoco se pisa
+  }
+  function guardarLocal(forzar) {
     if (!almacenOK) return false;
     if (ilegibleLocal) return false;        // ← no se escribe sobre lo que no se pudo leer
+    if (!forzar && C.estadoVacio() && hayTrabajoGuardado()) {
+      protegidoLocal = true; sucio = false; // no hay nada de pantalla que valga la pena guardar
+      return false;
+    }
+    protegidoLocal = false;
     try { localStorage.setItem(CLAVE, JSON.stringify(C.estado())); sucio = false; return true; }
     catch (e) { almacenOK = false; return false; }
   }
@@ -2624,7 +2874,7 @@ function crearPersistencia(cfg) {
   }
   /* El bloqueo lo levanta el usuario, nunca la app sola: primero que rescate
      el contenido, después decide descartarlo. */
-  function liberarLocal() { ilegibleLocal = false; crudoLocal = null; return guardarLocal(); }
+  function liberarLocal() { ilegibleLocal = false; crudoLocal = null; return guardarLocal(true); }
 
   /* ── respaldo rotativo ────────────────────────────────────────────────
      Las últimas versiones previas a una escritura, en IndexedDB. Es el
@@ -2715,7 +2965,9 @@ function crearPersistencia(cfg) {
         }, C.debounceArchivo);
       } else {
         ultimoGuardadoTs = Date.now(); ultimoDestino = "navegador";
-        C.marcar(ok ? "Guardado en el navegador" : "Sin autoguardado — descarga el JSON",
+        C.marcar(ok ? "Guardado en el navegador"
+                 : protegidoLocal ? "Pantalla sin trabajo: se conserva lo guardado"
+                 : "Sin autoguardado — descarga el JSON",
                  ok ? "ok" : "warn");
       }
     }, C.debounceLocal);
@@ -3024,7 +3276,7 @@ function sanearEstado(d){
   const txt = v => v == null ? "" : String(v);
   const numero = (v, def) => (typeof v === "number" || (typeof v === "string" && v.trim() !== ""))
     && isFinite(+v) ? +v : def;
-  const color = (v, def) => typeof v === "string" && RX_COLOR.test(v) ? v : def;
+  const color = (v, def) => typeof v === "string" && RX_COLOR.test(v) ? hex6(v) : def;
   const esAnio = k => /^\d{1,6}$/.test(k);
   if(!obj(d)) no("no contiene un organigrama");
   if(!obj(d.nodes)) no("no tiene la lista de unidades");
@@ -3289,10 +3541,47 @@ function restaurarRespaldo(i, bks){
   try { d = sanearEstado(JSON.parse(r.txt)); }
   catch(e){ status(e instanceof SyntaxError ? "El respaldo esta ilegible" : "El respaldo no se puede usar: " + e.message); return; }
   snap();
+  const pila = undoStack;      /* aplicarEstado vacía la pila: así la restauración se deshace con Ctrl+Z */
   aplicarEstado(d);
+  undoStack = pila;
   closeModal();
   refresh(); fitView();
   status("Respaldo restaurado");
+}
+
+/* Nuevo y Ejemplo reemplazan lo de pantalla. Si es trabajo que no está en un
+   archivo vinculado, solo vive en este navegador: antes se ofrece bajar una
+   copia. Cerrar el aviso de cualquier forma es "Cancelar".
+   Devuelve "seguir", "cancelar", o null si no hacía falta preguntar. */
+function antesDeReemplazar(accion){
+  if(sinTrabajo(S) || PS.archivo()) return Promise.resolve(null);
+  const pend = PS.pendiente();
+  return new Promise(res => {
+    const bt = 'style="text-align:left;white-space:normal;line-height:1.35"';
+    modal(esc(accion), `<div class="abox">
+        <p>En pantalla tienes ${unidadesDe(S)} unidad(es)${S.meta.titulo ? " de <b>" + esc(S.meta.titulo) + "</b>" : ""}
+        que no están guardadas en ningún archivo: solo viven en este navegador.</p>
+        ${pend ? `<p><b>${esc(pend.name)}</b> no se toca: se desvincula y queda como está.</p>` : ""}
+        <p>Si sigues, puedes volver atrás con Deshacer (Ctrl+Z) mientras no cierres la pestaña.</p></div>
+      <div class="btnrow" style="flex-direction:column;align-items:stretch;gap:8px">
+        <button class="b on" id="rpCopia" ${bt}><b>Descargar copia</b><br>Baja lo de pantalla en un .org.json y después sigue.</button>
+        <button class="b" id="rpSeguir" ${bt}><b>Continuar</b><br>Sigue sin descargar nada.</button>
+        <button class="b" id="rpCancelar" ${bt}><b>Cancelar</b><br>No se toca nada.</button>
+      </div>`);
+    const o = $("#ovl");
+    let hecho = false;
+    function fin(r){
+      if(hecho) return;
+      hecho = true; vigia.disconnect();
+      if(o.isConnected) o.remove();
+      res(r);
+    }
+    const vigia = new MutationObserver(() => { if(!o.isConnected) fin("cancelar"); });
+    vigia.observe(document.body, { childList:true });
+    $("#rpCopia").onclick = () => { guardarJSON(); fin("seguir"); };
+    $("#rpSeguir").onclick = () => fin("seguir");
+    $("#rpCancelar").onclick = () => fin("cancelar");
+  });
 }
 
 /* ---- guarda 3: capa de bloqueo, siempre con salida ---- */
@@ -3337,15 +3626,19 @@ async function arrancarApp(){
 function init(){
   renderPalette();
   initEventos();
+  /* Nuevo y Ejemplo se deshacen con Ctrl+Z: foto antes, y la pila no se vacía */
   $("#btNew").onclick = async () => {
     const h = PS.archivo() || PS.pendiente();
-    if(!confirm("¿Empezar un organigrama en blanco?"
+    const r = await antesDeReemplazar("Nuevo organigrama");
+    if(r === "cancelar") return;
+    if(r === null && !confirm("¿Empezar un organigrama en blanco?"
       + (h ? "\n\n" + h.name + " no se toca: se desvincula y queda como está." : ""))) return;
     const suelto = await soltarArchivo();
-    S = blankState(); sel = S.root; undoStack = []; redoStack = []; refresh(); fitView();
+    snap(); S = blankState(); sel = S.root; refresh(); fitView();
     if(suelto) status("Organigrama en blanco" + soltadoTxt(suelto));
   };
   $("#btDemo").onclick = async () => {
+    if(await antesDeReemplazar("Cargar el ejemplo") === "cancelar") return;
     const suelto = await soltarArchivo();
     snap(); S = demo(); sel = null; sinPersistir(refresh); fitView();
     status("Organigrama de ejemplo cargado" + soltadoTxt(suelto));
