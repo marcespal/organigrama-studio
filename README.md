@@ -31,7 +31,8 @@ en **PNG hasta 8x, SVG vectorial y PDF**.
 7. Guarda con **Guardar** (`.org.json`) o exporta a **PNG / SVG / PDF**.
 
 Atajos: rueda = zoom · arrastrar el fondo = mover · `Ctrl+Z` / `Ctrl+Y` = deshacer/rehacer ·
-`Ctrl+S` = guardar. El organigrama se autoguarda en el navegador (localStorage) en cada cambio.
+`Ctrl+S` = guardar · `Ctrl+F` = buscar un cargo · `-` / `+` (con el lienzo activo) = plegar o
+desplegar la rama de la caja elegida. El organigrama se autoguarda en el navegador (localStorage) en cada cambio.
 Cada `Ctrl+Z` deshace una edición entera de un campo del panel (el nombre, las personas, un color),
 no tecla por tecla; dentro de un campo de texto, `Ctrl+Z` es el deshacer del propio texto. **Nuevo**,
 **Ejemplo** y restaurar un respaldo también se deshacen. Seleccionar, desplazar y hacer zoom no
@@ -158,6 +159,60 @@ tengas se abren sin cambios: se leen como "todo existe desde el año base".
 > Cuidado con una trampa: al dar de baja un jefe, sus dependencias también dejan de aparecer. Si
 > esos cargos se mantienen, reasígnalos a otro jefe; el panel de la unidad y el auditor te lo avisan.
 
+### Informe de cambios entre años
+
+Botón **Informe de cambios** en la pestaña *Plantilla y años* y en el menú **Año ▾**. Compara dos
+años seguidos (por omisión, el anterior contra el que estás viendo; se elige el par arriba). Con un
+solo año el botón está apagado y dice que hace falta otro.
+
+- **Una fila por cargo**, con todo lo que le cambia: *Alta* (cargo nuevo), *Baja*, *Más personas*,
+  *Menos personas*, *Cambio de jefe* (antes → ahora), *Cambio de nombre* (antes → ahora) y *Dato de
+  personas* (el cargo pasa a tener el dato o lo pierde). Si un cargo cambia de jefe y además suma
+  gente, se lee en una sola línea y lleva una sola justificación: es lo que pregunta el directorio.
+- Columnas: cargo, área, tipo de cambio, antes, después, Δ personas y **Justificación**. El área es
+  el área de color que contiene al cargo; si no hay color, la unidad de primer nivel de la que depende.
+  En una baja se usan el nombre y el área del año anterior.
+- **Justificación**: se escribe ahí mismo, se autoguarda y queda en el archivo junto al cargo y su año
+  (el año al que se llega). Cada justificación es una edición para `Ctrl+Z`, como un campo del panel.
+  Sale en el CSV, en la impresión y al pasar el cursor sobre la caja, al final del motivo.
+- **Conciliación de personas**, que siempre cierra: total del año anterior + altas − bajas +
+  ampliaciones − reducciones ± cargos que ganan o pierden el dato = total del año. Usa las mismas
+  reglas que el dibujo, así que el total coincide con el del cuadro resumen. Los cargos sin dato se
+  dicen aparte (altas o bajas sin dato, y cargos sin dato en los dos años) para que nada se pierda.
+- Filtros por área y por tipo, interruptor *Solo cambios con personas* y orden por área, tipo,
+  Δ personas o cargo.
+- Salidas: **Excel (CSV)** con BOM y `;`, la conciliación y la justificación; **Imprimir / PDF** en A4
+  apaisado con título, par de años rotulados VIGENTE / PROPUESTA, fecha y unidad responsable; y
+  **Copiar tabla** para pegar en Word. Las tres respetan los filtros que estén puestos (y lo dicen).
+
+## Buscar un cargo y plegar ramas
+
+- **Buscar**: el campo *Buscar cargo…* de la barra (o `Ctrl+F` fuera de un campo de texto) busca por
+  nombre del cargo en el año que ves, categoría o titular, sin importar tildes ni mayúsculas. Dice
+  "n de N"; `Enter` y `Mayús+Enter` recorren los resultados, cada uno queda elegido y a la vista, y si
+  estaba dentro de una rama plegada, esa rama se despliega. `Esc` cierra la búsqueda.
+- **Plegar una rama**: al pasar el cursor (o con la caja elegida) aparece un botón `−` al pie de las
+  cajas que tienen dependencias; también está **Plegar rama** en la pestaña Unidad y las teclas `-` y
+  `+`. La rama se oculta y la caja muestra una píldora `+12` con las unidades ocultas; **Desplegar
+  todo** aparece en la barra mientras haya algo plegado.
+- **Plegar es solo de la pantalla**: no va al archivo ni al deshacer. Los Σ, el cuadro resumen y la
+  normativa siguen contando lo oculto, y **todas las exportaciones salen completas** (PNG, SVG, PDF,
+  CSV, área y 16:9).
+
+## Exportar un área y diapositiva 16:9
+
+- **Exportar esta área…** (pestaña Unidad, en cajas con dependencias): PNG, SVG, PDF o diapositiva de
+  esa unidad y todo lo que depende de ella en el año que ves, dibujada como si fuera el organigrama
+  entero: sus adosadas incluidas, con su propia simbología, cuadro resumen y cajetín
+  (*Organigrama: Área: Gerencia Deportiva*, ámbito *Específico*, año y VIGENTE/PROPUESTA). Se dibuja
+  desde una copia: el organigrama no se toca. El cuadro de crecimiento del área cuenta como bajas los
+  cargos del área que se van, y un cargo que llega de otra área figura como reasignado, no como nuevo.
+- **16:9…** (barra de exportación): diapositiva para presentaciones en **PNG 1920×1080 o 3840×2160**,
+  o en SVG, con una banda de título (título · año · VIGENTE / PROPUESTA, más subtítulo, unidad
+  responsable y fecha) y el organigrama encajado con márgenes sin deformarlo. Opción *Sin cajetín ni
+  cuadro resumen* para ganar espacio. Sirve para el organigrama entero o para un área (en el mismo
+  diálogo se elige qué exportar).
+
 ## Escalonado: bajar una caja respecto de sus pares
 
 Campo **Escalonado** en el panel de la unidad (0 a 4 pasos; el paso se ajusta en Presentación,
@@ -272,6 +327,9 @@ municipios de México). El botón **Reglas de graficación** de la pestaña Norm
 | SVG | imprenta, seguir editando en Illustrator/Inkscape | vectorial, texto real |
 | PDF | anexo de un estatuto o manual | vía diálogo de impresión, vectorial; A4/A3/Carta, vertical o apaisado |
 | CSV | padrón de plazas en Excel | nivel, banda, área, unidad, jefe, categoría, vigencia y **una columna de personas por año** |
+| Diapositiva 16:9 | presentaciones al directorio | PNG 1920×1080 o 3840×2160, o SVG; banda de título; total o un área |
+| Área | organigrama específico | PNG, SVG, PDF o 16:9 de una unidad y sus dependencias, con su propio cajetín |
+| Informe de cambios | justificar el crecimiento | CSV, impresión A4 apaisada o copia para Word |
 | .org.json | archivo de trabajo | estructura completa, se vuelve a abrir y editar |
 
 Para el PDF: botón **PDF** y en el diálogo del navegador elegir "Guardar como PDF".
@@ -283,9 +341,16 @@ Para el PDF: botón **PDF** y en el diálogo del navegador elegir "Guardar como 
   cfg{modo,w,h,gapH,gapN,gapS,g,fs,colores...},
   cfg{... verBandas, bandas[], pasoDesnivel, anios[], anio, verCrecimiento, colNuevoBorde},
   nodes{ id:{id,parent,tipo,titulo,titular,funciones[],lado,ord,color,areaColor,
-             personas,categoria,desnivel,nivelVisual,desde,hasta,plazasAnio{},parentAnio{}} },
+             personas,categoria,desnivel,nivelVisual,desde,hasta,plazasAnio{},parentAnio{},
+             tituloAnio{}, justifAnio{}} },
   rel[{a,b,tipo}], view{x,y,z} }
 ```
+
+`justifAnio` es opcional y solo aparece en los cargos que tienen una justificación escrita en el
+informe de cambios: `{ "2027": "texto" }`, con el año al que se llega. Al abrir un archivo se aceptan
+solo textos no vacíos con clave de año, hasta 2.000 caracteres. Quitar un año borra sus
+justificaciones (si se quita el primero, también las del nuevo año base, que ya no tiene con qué
+compararse) y *Partir de un año* arranca sin ellas. Las ramas plegadas no se guardan.
 
 ## Dónde se guarda tu trabajo
 
@@ -362,7 +427,7 @@ Antes de entregar: poner `activo:true`, fijar `caduca`, y renombrar el archivo s
 - Plantillas de estructura (organización deportiva, pyme, institución pública).
 - Foto o iniciales del titular en la caja.
 - Plazas ocupadas frente a vacantes (hoy es un solo número por unidad).
-- Generar los organigramas **específicos** por área a partir del general, en un clic.
+- Generar **todos** los organigramas específicos por área de una vez (hoy se exporta un área a la vez).
 - Vista comparativa de dos años lado a lado en la misma hoja.
 
 ---

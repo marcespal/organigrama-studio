@@ -250,6 +250,59 @@ button.b.jefeBtn:hover{background:var(--accent-soft)}
 .jefeLista [role=option].anc{color:var(--ink-soft)}
 .jefeLista [role=option].act{background:var(--accent);color:#fff}
 .jefeLista [role=option].act em{color:#fff}
+
+/* ---- fase 4: informe de cambios, buscar, plegar y exportar área / 16:9 ---- */
+#tbBusca input{width:150px;padding:4px 7px;border:1px solid var(--line);border-radius:5px;background:var(--field)}
+#tbBusca input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+#buscaN{font-size:11px;color:var(--ink-soft);white-space:nowrap}
+#buscaN.no{color:var(--bad)}
+#world .plg{cursor:pointer}
+#world .plg:not(.on){opacity:0;transition:opacity .12s}
+#world .nd:hover .plg,#world .nd.sel .plg{opacity:1}
+#world .plg circle,#world .plg rect{fill:#ffffff;stroke:#1565c0;stroke-width:1.2}
+#world .plg.on rect{fill:#1565c0}
+#world .plg text{font:700 10.5px "Segoe UI",system-ui,Arial,sans-serif;fill:#1565c0;text-anchor:middle;pointer-events:none}
+#world .plg.on text{fill:#ffffff}
+#world .nd.bus .selr{stroke:#d97706;stroke-width:2.6;stroke-dasharray:none}
+#world .nd.bus.sel .selr{stroke:var(--accent);stroke-width:3}
+#ovl .mbox.ancho{max-width:min(1440px,97vw);height:92vh;max-height:92vh}
+.ic-ctrl{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:10px;font-size:12px}
+.ic-ctrl label{display:flex;gap:5px;align-items:center;color:var(--ink-soft)}
+.ic-ctrl select{padding:3px 5px;border:1px solid var(--line);border-radius:4px;background:var(--field)}
+.ic-ctrl .sp{flex:1}
+.ic-res{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:flex-start}
+.ic-rec{border-collapse:collapse;font-size:12.5px;margin:0 0 8px;min-width:440px}
+.ic-rec td{padding:3px 8px;border-bottom:1px dotted var(--line)}
+.ic-rec td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.ic-rec td.nt{color:var(--ink-soft);font-size:11px}
+.ic-rec tr.tot td{font-weight:700;border-bottom:1px solid var(--ink-soft)}
+.ic-ok{color:var(--ok);font-weight:600}
+.ic-mal{color:var(--bad);font-weight:700}
+.ic-tab{width:100%;border-collapse:collapse;font-size:12px}
+.ic-tab th{position:sticky;top:-14px;z-index:1;background:var(--panel);text-align:left;font-size:10.5px;
+  text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);padding:6px;border-bottom:2px solid var(--line)}
+.ic-tab td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.ic-tab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.ic-tab td.c{font-weight:600;min-width:140px}
+.ic-tab td div+div{margin-top:3px}
+.ic-tab textarea{width:100%;min-width:220px;min-height:36px;max-height:200px;field-sizing:content;resize:vertical;
+  padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--field);font-size:12px;line-height:1.35}
+.ic-tab textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.ic-chip{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:9px;margin:0 3px 2px 0;white-space:nowrap}
+.t-alta{background:#eaf5ec;color:#1c5c22} .t-baja{background:#fdecec;color:#8c1c1c}
+.t-mas{background:var(--accent-soft);color:var(--accent)} .t-menos,.t-dato{background:#eef1f5;color:#475569}
+.t-jefe,.t-nombre{background:#fff5e6;color:#8a4b00}
+html[data-theme="dark"] .t-alta{background:#12281a;color:#96dfa8}
+html[data-theme="dark"] .t-baja{background:#2c1a1a;color:#ffa8a3}
+html[data-theme="dark"] .t-menos,html[data-theme="dark"] .t-dato{background:#1e252f;color:#c9d2de}
+html[data-theme="dark"] .t-jefe,html[data-theme="dark"] .t-nombre{background:#2a2113;color:#f0c07a}
+.ex{font-size:12.5px}
+.ex fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 10px;padding:8px 10px}
+.ex legend{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);padding:0 4px}
+.ex label{display:flex;gap:6px;align-items:center;margin:4px 0}
+.ex select{padding:2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--field)}
+.ex-sub{margin:2px 0 4px 24px;padding-left:10px;border-left:2px solid var(--line)}
+@media print{ #ovl{display:none !important} }
 </style>
 </head>
 <body>
@@ -279,6 +332,7 @@ button.b.jefeBtn:hover{background:var(--accent-soft)}
         <option value="A3 landscape" selected>A3 apaisado</option><option value="A3 portrait">A3 vertical</option>
         <option value="letter landscape">Carta apaisado</option><option value="letter portrait">Carta vertical</option>
       </select>
+      <button class="b" id="btSlide" title="Diapositiva 16:9 para presentaciones: PNG (1920×1080 o 4K) o SVG, del organigrama o de un área">16:9…</button>
     </div>
     <div class="tb">
       <span style="color:var(--ink-soft);font-size:11.5px">Año</span>
@@ -294,6 +348,13 @@ button.b.jefeBtn:hover{background:var(--accent-soft)}
       <button class="b" id="btZoomOut" title="Alejar">&minus;</button>
       <span id="zoomLbl">100%</span>
       <button class="b" id="btZoomIn" title="Acercar">+</button>
+      <button class="b" id="btDesplegar" hidden title="Volver a mostrar todas las ramas plegadas">Desplegar todo</button>
+    </div>
+    <div class="tb" id="tbBusca" role="search">
+      <input type="search" id="busca" placeholder="Buscar cargo…" autocomplete="off" spellcheck="false"
+        aria-label="Buscar un cargo por nombre, categoría o titular"
+        title="Buscar por cargo, categoría o titular (Ctrl+F). Enter: siguiente · Mayús+Enter: anterior · Esc: cerrar">
+      <span id="buscaN" aria-live="polite"></span>
     </div>
     <div class="tb">
       <button class="b" id="btTheme" title="Cambiar tema de la interfaz">Modo oscuro</button>
@@ -615,7 +676,7 @@ const esNueva = (n, y) => n.desde != null && n.desde !== "" && +n.desde === (y =
 function deltaEn(n, y){
   y = (y == null ? anioAct() : y);
   const p = anioPrev(y);
-  if(p == null || esNueva(n, y) || !visibleEn(n.id, p)) return null;
+  if(p == null || esNueva(n, y) || !existiaEn(n.id, p)) return null;
   const a = plazasEn(n, p), b = plazasEn(n, y);
   if(a === null || b === null) return null;
   return b - a;
@@ -650,10 +711,18 @@ const totalGeneral = () => { const y = anioAct();
 function renombradaEn(n, y){
   y = (y == null ? anioAct() : y);
   const p = anioPrev(y);
-  return p != null && !esNueva(n, y) && visibleEn(n.id, p) && tituloEn(n, p) !== tituloEn(n, y);
+  return p != null && !esNueva(n, y) && existiaEn(n.id, p) && tituloEn(n, p) !== tituloEn(n, y);
 }
-/* Por qué está marcada una caja: va en el tooltip, uno por línea. */
+/* Por qué está marcada una caja: va en el tooltip, uno por línea. Si en el
+   informe de cambios se escribió la justificación del año, va al final. */
 function motivosCambio(n){
+  const M = motivosBase(n);
+  if(!S.cfg.verCrecimiento || anioPrev() == null) return M;
+  const j = n.justifAnio ? n.justifAnio[String(anioAct())] : "";
+  if(typeof j === "string" && j.trim()) M.push("Justificación: " + (j.length > 280 ? j.slice(0, 279) + "\u2026" : j));
+  return M;
+}
+function motivosBase(n){
   const y = anioAct(), p = anioPrev(y), M = [];
   if(!S.cfg.verCrecimiento || p == null) return M;
   const pers = v => v + (Math.abs(v) === 1 ? " persona" : " personas");
@@ -662,7 +731,7 @@ function motivosCambio(n){
     M.push("Cargo nuevo en " + y + (v ? " (" + pers(v) + ")" : ""));
     return M;
   }
-  if(!visibleEn(n.id, p)) return M;
+  if(!existiaEn(n.id, p)) return M;
   const d = deltaEn(n);
   if(d) M.push((d > 0 ? "+" : "") + pers(d) + ": " + plazasEn(n, p) + " en " + p + " \u2192 " + plazasEn(n, y) + " en " + y);
   if(reasignadaEn(n)) M.push("Cambia de jefe: antes " + (tituloEn(S.nodes[padreEn(n.id, p)], p) || "\u2014")
@@ -676,7 +745,7 @@ function crecimiento(y){
   const r = { prev:p, nuevas:0, plazasNuevas:0, ampliadas:0, reducidas:0, bajas:0, reasignadas:0, renombradas:0, total:totalGeneral() };
   if(p == null) return r;
   Object.values(S.nodes).forEach(n => {
-    const hoy = visibleEn(n.id, y), antes = visibleEn(n.id, p);
+    const hoy = visibleEn(n.id, y), antes = existiaEn(n.id, p);
     if(hoy && !antes){ r.nuevas++; r.plazasNuevas += plazasProp(n); return; }
     if(!hoy && antes){ r.bajas++; return; }
     if(!hoy) return;
@@ -749,6 +818,20 @@ let coordMode = false, coordFrom = null;
 let undoStack = [], redoStack = [], saveTimer = null;
 let campoEnEdicion = null;      /* campo del panel con su foto de deshacer ya tomada */
 let IDX = null;                 /* índice por año, solo mientras se dibuja */
+/* Ramas plegadas: es de quien mira, no del organigrama. No va al archivo ni al
+   deshacer, y ninguna exportación la usa: el PNG, el SVG, el PDF y el CSV
+   siempre salen completos. vistaPlegada solo vale mientras se dibuja la
+   pantalla; OCU guarda el nivel de lo que la pantalla no dibuja (para que el
+   resumen y la normativa sigan contando todo) y OCN cuántas unidades oculta
+   cada rama plegada. */
+let PLEG = Object.create(null), vistaPlegada = false, OCU = null, OCN = null;
+const dDe = id => P[id] ? P[id].d : (OCU && OCU[id] != null ? OCU[id] : undefined);
+/* Al exportar un área se dibuja una copia con solo esa área: un cargo que el
+   año anterior estaba en otra área no es «nuevo», llegó reasignado.
+   AREA_ANTES dice qué unidades existían el año anterior en el organigrama
+   completo; fuera de esa exportación es null y no cambia nada. */
+let AREA_ANTES = null;
+const existiaEn = (id, p) => visibleEn(id, p) || !!(AREA_ANTES && AREA_ANTES[id]);
 /* interfaz (no es parte del organigrama ni del archivo) */
 let selPanel = null;            /* la caja que muestra la ficha: si cambia, se abre la pestaña Unidad */
 let pestana = "unidad", avanzadoAbierto = false, anioPopAbierto = false, modalN = 0;
@@ -929,6 +1012,9 @@ function layout(){
   const A = vert ? c.w : c.h;          /* tamaño de caja en el eje along */
   const D = vert ? c.h : c.w;          /* tamaño de caja en el eje depth */
   const gapA = c.gapH, gapS = c.gapS;
+  /* en pantalla, una rama plegada no tiene hijos que dibujar */
+  const kT = vistaPlegada ? (id => PLEG[id] ? [] : kidsTree(id)) : kidsTree;
+  const kS = vistaPlegada ? (id => PLEG[id] ? [] : kidsSide(id)) : kidsSide;
   P = {};
   if(!S.nodes[S.root]) S.root = Object.keys(S.nodes)[0];
 
@@ -937,7 +1023,7 @@ function layout(){
   (function walk(id, d){
     if(prof[id] != null || d > 40) return;      /* corta ciclos por reasignación */
     prof[id] = d;
-    kidsTree(id).forEach(k => walk(k.id, d+1));
+    kT(id).forEach(k => walk(k.id, d+1));
   })(S.root, 0);
   const maxD = Math.max.apply(null, Object.values(prof));
 
@@ -946,8 +1032,8 @@ function layout(){
   for(let d = 0; d <= maxD; d++) rg[d] = c.gapN;
   Object.keys(prof).forEach(id => {
     const d = prof[id];
-    const s = kidsSide(id);
-    if(s.length && kidsTree(id).length){
+    const s = kS(id);
+    if(s.length && kT(id).length){
       const nL = s.filter(x => x.lado === "L").length;
       const n = Math.max(nL, s.length - nL);
       const need = n*D + (n-1)*12 + 40;
@@ -970,17 +1056,17 @@ function layout(){
   const pos = {};
   function shift(id, dx){
     pos[id] += dx;
-    kidsTree(id).forEach(k => shift(k.id, dx));
+    kT(id).forEach(k => shift(k.id, dx));
   }
   const puesto = {};
   function place(id, start){
     if(puesto[id]) return { center: start + A/2, end: start + A };
     puesto[id] = 1;
-    const s = kidsSide(id);
+    const s = kS(id);
     const nL = s.filter(x => x.lado === "L").length;
     const resL = nL ? (A + gapS) : 0;
     const resR = (s.length - nL) ? (A + gapS) : 0;
-    const kids = kidsTree(id);
+    const kids = kT(id);
     const x0 = start + resL;
     let center, end;
     if(!kids.length){
@@ -1024,7 +1110,7 @@ function layout(){
     b = Math.max(0, Math.min(nBandas, b));
     banda[id] = b;
     depthPos[id] = rowPos[b] + desnivelDe(id)*c.pasoDesnivel;
-    kidsTree(id).forEach(k => walk(k.id, dB, b));
+    kT(id).forEach(k => walk(k.id, dB, b));
   })(S.root, 0, null);
   Object.keys(prof).forEach(id => {
     put(id, pos[id], depthPos[id], prof[id]);
@@ -1038,9 +1124,9 @@ function layout(){
     const id = cola.shift();
     if(hecho[id]) continue;
     hecho[id] = true;
-    const s = kidsSide(id), pp = P[id];
+    const s = kS(id), pp = P[id];
     if(!s.length || !pp) continue;
-    const conHijos = kidsTree(id).length > 0;
+    const conHijos = kT(id).length > 0;
     const alongBase = vert ? pp.x + c.w/2 : pp.y + c.h/2;
     const depthBase = (vert ? pp.y : pp.x) + (conHijos ? D + 12 : 0);
     const nivel = (pp.d || 0) + (conHijos ? 1 : 0);
@@ -1053,6 +1139,25 @@ function layout(){
       P[k.id].b = (pp.b || 0) + (conHijos ? 1 : 0);
       cola.push(k.id);
     });
+  }
+
+  /* 5b. lo que oculta cada rama plegada: su nivel (con las mismas reglas de
+         arriba) y cuántas unidades son. Solo en pantalla. */
+  OCU = OCN = null;
+  if(vistaPlegada){
+    const D = Object.create(null), N = Object.create(null);
+    Object.keys(PLEG).forEach(r => {
+      if(!P[r]) return;
+      let cuenta = 0;
+      const ir = (id, d, arbol) => {
+        const kt = kidsTree(id), ch = kt.length > 0;
+        if(arbol) kt.forEach(k => { if(P[k.id] || k.id in D) return; D[k.id] = d + 1; cuenta++; ir(k.id, d + 1, true); });
+        kidsSide(id).forEach(k => { if(P[k.id] || k.id in D) return; D[k.id] = d + (ch ? 1 : 0); cuenta++; ir(k.id, D[k.id], false); });
+      };
+      ir(r, P[r].d, !P[r].adosado);
+      if(cuenta) N[r] = cuenta;
+    });
+    OCU = D; OCN = N;
   }
 
   /* 6. bandas rotuladas, cuadro resumen, cajetín y leyenda */
@@ -1105,7 +1210,7 @@ function resumenFilas(){
   }
   if(c.resumenPor !== "categoria"){
     F.push({ t:"h", k:"POR ÁREA (NIVEL " + (c.resumenNivel+1) + ")" });
-    const arr = Object.keys(S.nodes).filter(id => P[id] && P[id].d === c.resumenNivel)
+    const arr = Object.keys(S.nodes).filter(id => dDe(id) === c.resumenNivel)
       .map(id => ({ n: nomAnio(S.nodes[id]) || "(sin nombre)", v: totalArea(id) }))
       .filter(x => x.v > 0).sort((a,b) => b.v - a.v);
     let vistas = 0;
@@ -1174,7 +1279,10 @@ function lineasSVG(){
   let out = "";
   /* --- peine de mando por cada jefe --- */
   Object.keys(S.nodes).forEach(id => {
-    const kids = kidsTree(id);
+    /* solo las que están trazadas: una unidad de línea colgada de una asesoría
+       no tiene lugar en el trazado (la normativa lo marca como error) y antes
+       rompía el dibujo entero */
+    const kids = ((vistaPlegada && PLEG[id]) ? [] : kidsTree(id)).filter(k => P[k.id]);
     if(!kids.length || !P[id]) return;
     const p = P[id];
     const ex = vert ? p.x + p.w/2 : p.x + p.w;
@@ -1292,6 +1400,7 @@ function nodosSVG(){
     const renom = c.verCrecimiento && anioPrev() != null && renombradaEn(n);
     const mot = motivosCambio(n);
     const ayuda = mot.length ? `<title>${esc("Marcado por cambios frente a " + anioPrev() + ":\n\u2022 " + mot.join("\n\u2022 "))}</title>` : "";
+    if(vistaPlegada) sel2 += pliegueSVG(id, p);
     out += `<g class="${cls}" data-id="${esc(id)}">` + ayuda
       + `<rect class="bx${nueva ? " nv" : renom ? " rn" : ""}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${c.r}" fill="${esc(fill)}"/>`
       + txt + sel2
@@ -1423,12 +1532,34 @@ function mundoSVG(){
 }
 function renderCanvas(){ conIndice(dibujarLienzo); }
 function dibujarLienzo(){
-  layout();
-  $("#svgDefs").innerHTML = `<style>${svgCSS()}</style>`;
-  $("#svg").style.background = S.cfg.colLienzo;
-  aplicarVista();
-  $("#world").innerHTML = mundoSVG();
-  pintarHud();
+  vistaPlegada = true;              /* solo la pantalla respeta las ramas plegadas */
+  try {
+    layout();
+    $("#svgDefs").innerHTML = `<style>${svgCSS()}</style>`;
+    $("#svg").style.background = S.cfg.colLienzo;
+    aplicarVista();
+    $("#world").innerHTML = mundoSVG();
+    pintarHud();
+    pintarBusqueda(true);
+    const bd = $("#btDesplegar");
+    if(bd) bd.hidden = !(OCN && Object.keys(OCN).length);
+  } finally { vistaPlegada = false; }
+}
+/* Botón de plegar: abajo al centro de la caja (a la derecha en horizontal).
+   Plegada, una píldora +n con las unidades que oculta. Solo en pantalla. */
+function pliegueSVG(id, p){
+  if(!kidsTree(id).length && !kidsSide(id).length) return "";
+  const vert = S.cfg.modo === "vertical";
+  const cx = vert ? p.x + p.w/2 : p.x + p.w, cy = vert ? p.y + p.h : p.y + p.h/2;
+  if(PLEG[id]){
+    const n = (OCN && OCN[id]) || 0, t = "+" + n, w = anchoSello(t) + 6;
+    return `<g class="plg on" data-plg="${esc(id)}"><title>Rama plegada: ${n} unidad${n === 1 ? "" : "es"} oculta${n === 1 ? "" : "s"} en pantalla. Clic (o tecla +) para desplegar</title>`
+      + `<rect x="${(cx - w/2).toFixed(1)}" y="${(cy - 8).toFixed(1)}" width="${w.toFixed(1)}" height="16" rx="8"/>`
+      + `<text x="${cx.toFixed(1)}" y="${(cy + 3.8).toFixed(1)}">${t}</text></g>`;
+  }
+  return `<g class="plg" data-plg="${esc(id)}"><title>Plegar esta rama en pantalla (tecla -)</title>`
+    + `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.5"/>`
+    + `<text x="${cx.toFixed(1)}" y="${(cy + 3.8).toFixed(1)}">\u2212</text></g>`;
 }
 /* desplazar y hacer zoom solo mueven o escalan el dibujo: no se recalcula nada */
 function aplicarVista(){
@@ -1438,10 +1569,19 @@ function aplicarVista(){
 }
 function pintarHud(){
   const nn = Object.keys(S.nodes).length;
-  const prof = Math.max.apply(null, Object.values(P).map(p => p.d)) + 1;
-  $("#hud").innerHTML = `${nn} unidades · ${prof} niveles · ${S.cfg.modo === "vertical" ? "vertical" : "horizontal"}`;
+  const prof = Math.max.apply(null, Object.values(P).map(p => p.d).concat(OCU ? Object.values(OCU) : [])) + 1;
+  const np = OCN ? Object.keys(OCN).length : 0;
+  $("#hud").innerHTML = `${nn} unidades · ${prof} niveles · ${S.cfg.modo === "vertical" ? "vertical" : "horizontal"}`
+    + (np ? ` · ${np} rama${np === 1 ? "" : "s"} plegada${np === 1 ? "" : "s"}` : "");
 }
-function svgString(){ return conIndice(svgTexto); }
+/* Exportar rehace el trazado completo (nunca con ramas plegadas). La geometría
+   de la pantalla se guarda y se devuelve: si no, el clic y las flechas usarían
+   la del archivo exportado. */
+function conGeometria(fn){
+  const g = [P, CAJ, LEY, RES, BAN, OCU, OCN];
+  try { return fn(); } finally { [P, CAJ, LEY, RES, BAN, OCU, OCN] = g; }
+}
+function svgString(){ return conGeometria(() => conIndice(svgTexto)); }
 function svgTexto(){
   /* lo exportado sale sin selección: al imprimir, el CSS de la página
      dibujaría el marco punteado de la caja elegida */
@@ -1502,13 +1642,13 @@ function auditar(){
   if(tramos.length) W(`Tramo de control amplio (más de ${c.tramoMax} subordinados directos) en: `
     + tramos.slice(0,3).map(x => esc(nomAnio(x.n)) + " (" + x.k + ")").join(", ") + ". Considera agrupar por departamentalización.");
 
-  const prof = Math.max.apply(null, Object.values(P).map(p => p.d)) + 1;
+  const prof = Math.max.apply(null, Object.values(P).map(p => p.d).concat(OCU ? Object.values(OCU) : [])) + 1;   /* también lo plegado */
   if(prof > c.nivelMax) W(`${prof} niveles jerárquicos. Por sencillez conviene no pasar de ${c.nivelMax}; los niveles de más se representan en un organigrama específico.`);
 
   const malAdscritos = vivos.filter(n => {
     if(["consejo","comision","comisionIS"].indexOf(n.tipo) < 0 || !n.parent) return false;
-    const p = P[padreEn(n.id, anioAct())];       /* el jefe del año que se ve, no el del año base */
-    return p && p.d > 1;
+    const d = dDe(padreEn(n.id, anioAct()));     /* el jefe del año que se ve, no el del año base */
+    return d != null && d > 1;
   });
   if(malAdscritos.length) E("Consejos y comisiones permanentes deben ir <b>adscritos al órgano de dirección</b>, no a unidades operativas: "
     + malAdscritos.slice(0,3).map(n => esc(nomAnio(n))).join(", ") + ".");
@@ -1680,6 +1820,11 @@ function panelUnidad(){
       <button class="b" id="btDown" title="Mover después entre hermanas">&#9654;</button>
       <button class="b" id="btDup" title="Duplicar la unidad">Duplicar</button>
     </div>
+    ${ (kidsTree(sel).length || kidsSide(sel).length) ? `<div class="btnrow">
+      <button class="b" id="btPlegar" title="${PLEG[sel] ? "Volver a mostrar sus dependencias (tecla +)"
+        : "Ocultar sus dependencias solo en pantalla (tecla -). Las exportaciones siempre salen completas"}">${PLEG[sel] ? "Desplegar rama" : "Plegar rama"}</button>
+      <button class="b" id="btExpArea" title="PNG, SVG, PDF o diapositiva 16:9 solo de esta unidad y lo que depende de ella en ${anioAct()}">Exportar esta área\u2026</button>
+    </div>` : "" }
     <div class="btnrow">
       <button class="b danger" id="btDel"${n.parent?"":" disabled"}>Eliminar unidad y dependencias</button>
     </div>
@@ -1729,6 +1874,8 @@ function panelUnidad(){
   $("#btUp").onclick = () => mover(-1);
   $("#btDown").onclick = () => mover(1);
   $("#btDup").onclick = duplicar;
+  if($("#btPlegar")) $("#btPlegar").onclick = () => plegar(sel, !PLEG[sel]);
+  if($("#btExpArea")) $("#btExpArea").onclick = () => dialogoExportar({ area: sel });
   $("#btDel").onclick = borrar;
 }
 function opcionesBanda(n, p){
@@ -1999,7 +2146,11 @@ function panelPlantilla(){
       [0,1,2,3,4].map(i => `<option value="${i}"${c.resumenNivel===i?" selected":""}>Nivel ${i+1}</option>`).join("")
     }</select></div>
     ${tabla}
-    <div class="btnrow"><button class="b" id="zCsv">Padrón en CSV</button></div>
+    <div class="btnrow"><button class="b" id="zCsv">Padrón en CSV</button>
+      <button class="b" id="zInforme"${A.length > 1 ? "" : " disabled"} title="${A.length > 1
+        ? "Qué cambia entre dos años, cargo por cargo, con su justificación y la conciliación de personas"
+        : "Hace falta un segundo año para comparar"}">Informe de cambios</button></div>
+    ${A.length > 1 ? "" : `<p class="hint">El <b>informe de cambios</b> compara dos años: agrega otro con <b>Gestionar años\u2026</b>.</p>`}
     <p class="hint">${conDato} de ${nodos.length} unidades tienen el dato.
       El cuadro resumen y el CSV salen de esos números; las sumas siempre cierran contra el total.</p>`;
   const bind = (id, fn) => { const e = $(id); e.onchange = () => { fn(e.type==="checkbox" ? e.checked : e.value); refresh(); }; };
@@ -2007,6 +2158,7 @@ function panelPlantilla(){
   bind("#zRe", v => c.verResumen = v); bind("#zPor", v => c.resumenPor = v);
   bind("#zNiv", v => c.resumenNivel = +v);
   $("#zCsv").onclick = exportCSV;
+  $("#zInforme").onclick = () => abrirInforme();
   document.querySelectorAll("[data-anio]").forEach(b => b.onclick = () => irAnio(+b.dataset.anio));
   $("#zGestAnios").onclick = () => anioPopAbierto ? cerrarAnioPop(true) : abrirAnioPop();
   if($("#zCrec")) $("#zCrec").onchange = e => { c.verCrecimiento = e.target.checked; refresh(); };
@@ -2053,7 +2205,8 @@ async function quitarAnioActual(){
   if(!esPrimero && !esUltimo){ avisar("Solo se puede quitar el primer o el último año", "w"); return; }
   const usan = Object.values(S.nodes).filter(n =>
     +n.desde === y || +n.hasta === y || (n.plazasAnio||{})[String(y)] != null
-    || (n.parentAnio||{})[String(y)] != null || (n.tituloAnio||{})[String(y)] != null).length;
+    || (n.parentAnio||{})[String(y)] != null || (n.tituloAnio||{})[String(y)] != null
+    || (n.justifAnio||{})[String(y)] != null).length;
   const quedan = A.filter(a => a !== y);
   /* Lo que solo existía en el año que se quita se elimina. Si no, al borrarle
      desde/hasta pasaría a existir en todos los años. */
@@ -2097,6 +2250,8 @@ async function quitarAnioActual(){
       if(n.parentAnio) Object.keys(n.parentAnio).forEach(k => { if(+k <= nb) delete n.parentAnio[k]; });
       n.titulo = tituloEn(n, nb);
       if(n.tituloAnio) Object.keys(n.tituloAnio).forEach(k => { if(+k <= nb) delete n.tituloAnio[k]; });
+      /* la justificación de nb explicaba el cambio desde el año que se quita */
+      if(n.justifAnio) Object.keys(n.justifAnio).forEach(k => { if(+k <= nb) delete n.justifAnio[k]; });
     });
   }
   Object.values(S.nodes).forEach(n => {
@@ -2109,6 +2264,7 @@ async function quitarAnioActual(){
     if(n.plazasAnio) delete n.plazasAnio[String(y)];
     if(n.parentAnio) delete n.parentAnio[String(y)];
     if(n.tituloAnio) delete n.tituloAnio[String(y)];
+    if(n.justifAnio){ delete n.justifAnio[String(y)]; if(!Object.keys(n.justifAnio).length) delete n.justifAnio; }
   });
   S.cfg.anios = quedan;
   if(quedan.indexOf(+S.cfg.anioVigente) < 0) S.cfg.anioVigente = quedan[0];
@@ -2141,6 +2297,7 @@ function partirDeEsteAnio(){
       nuevos[id] = Object.assign(clone(n), { parent: id === S.root ? null : padreEn(id, y),
         titulo: tituloEn(n, y), personas: plazasEn(n, y), desde:null, hasta:null,
         plazasAnio:{}, parentAnio:{}, tituloAnio:{} });
+      delete nuevos[id].justifAnio;     /* un solo año: no hay cambio que justificar */
     });
     S.nodes = nuevos;
     S.rel = S.rel.filter(r => S.nodes[r.a] && S.nodes[r.b]);
@@ -2162,14 +2319,15 @@ function partirDeEsteAnio(){
     };
   };
 }
-function exportCSV(){ conIndice(padronCSV); }
+/* Excel interpreta como fórmula un texto que empieza con = + - @ (o tab/retorno):
+   se le antepone ' . Solo en celdas de texto: los números van sin q() */
+const qCSV = t => { let s = String(t==null?"":t); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g,'""')}"`; };
+function exportCSV(){ conGeometria(() => conIndice(padronCSV)); }
 function padronCSV(){
   layout();
   const A = aniosOrd();
-  /* Excel interpreta como fórmula un texto que empieza con = + - @ (o tab/retorno):
-     se le antepone ' . Solo en celdas de texto: los números van sin q() */
-  const q = t => { let s = String(t==null?"":t); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-    return `"${s.replace(/"/g,'""')}"`; };
+  const q = qCSV;
   const L = [["Nivel","Banda visual","Area","Unidad","Tipo","Depende de (" + anioAct() + ")","Reasignaciones","Categoria de cargo",
     "Existe desde","Existe hasta"].concat(A.map(a => "Personas " + a)).concat(["Total del area " + anioAct(),"Titular"]).join(";")];
   const prof = {};
@@ -2293,12 +2451,16 @@ function renderAnioPop(){
     <div class="btnrow"><button class="b danger" id="zQuitarAnio"${extremo ? "" : " disabled"}
       title="${extremo ? "Quita " + y + " del plan" : "Solo se puede quitar el primer o el último año. Para quedarte con uno, usa Partir de " + y}">Quitar ${y}</button>
       <button class="b" id="zPartir" title="Organigrama nuevo solo con ${y}, sin tocar el archivo actual">Partir de ${y}</button></div>
+    <div class="btnrow"><button class="b" id="zInfAnio" title="Qué cambia entre dos años, cargo por cargo, con su justificación y la conciliación de personas">Informe de cambios ${
+      anioPrev(y) != null ? anioPrev(y) + " \u2192 " + y : A[0] + " \u2192 " + A[1]}</button></div>
     <p class="hint">El <b>año vigente</b> (•) es la estructura aprobada: los anteriores salen
       rotulados como históricos y los posteriores como propuesta. Un año anterior nuevo arranca como
       copia del primero; marca ahí lo que era distinto (menos gente, o cargos que todavía no existían,
       con <i>Existe desde</i>).</p>`
-    : `<p class="hint">Con otro año, el mismo archivo guarda la estructura de cada uno: lo que cambias
-      en un año propuesto rige desde ese año, y el vigente queda como está.</p>`}`;
+    : `<div class="btnrow"><button class="b" disabled title="Hace falta un segundo año para comparar">Informe de cambios</button></div>
+    <p class="hint">Con otro año, el mismo archivo guarda la estructura de cada uno: lo que cambias
+      en un año propuesto rige desde ese año, y el vigente queda como está. El <b>informe de cambios</b>
+      compara los dos.</p>`}`;
   p.hidden = false;
   p.style.top = (franjaAlto() + 4) + "px";
   p.querySelectorAll("[data-zanio]").forEach(b => b.onclick = () => irAnio(+b.dataset.zanio));
@@ -2307,6 +2469,7 @@ function renderAnioPop(){
   if($("#zVigente")) $("#zVigente").onchange = e => { snap(); S.cfg.anioVigente = +e.target.value; refresh(); };
   if($("#zQuitarAnio")) $("#zQuitarAnio").onclick = () => { cerrarAnioPop(true); quitarAnioActual(); };
   if($("#zPartir")) $("#zPartir").onclick = () => { cerrarAnioPop(true); partirDeEsteAnio(); };
+  if($("#zInfAnio")) $("#zInfAnio").onclick = () => { cerrarAnioPop(true); abrirInforme(); };
   if(foco){
     let e = document.getElementById(foco);
     if(!e || e.disabled) e = p.querySelector("[data-zanio].on");
@@ -2409,6 +2572,7 @@ function duplicar(){
   const y = anioAct();
   S.nodes[id] = Object.assign(clone(o), { id, ord:o.ord + .5,
     desde: y > anioBase() ? y : o.desde, hasta: esHistorico(y) ? y : o.hasta });
+  delete S.nodes[id].justifAnio;        /* la justificación es del cargo original, no de la copia */
   normalizarOrden(o.parent);
   sel = id; refresh();
 }
@@ -2734,6 +2898,566 @@ function imprimir(){
 }
 window.onafterprint = () => { $("#printHost").innerHTML = ""; };
 
+/* ========================= INFORME DE CAMBIOS ============================
+   Qué cambia entre dos años seguidos, cargo por cargo, con la justificación
+   que se presenta al directorio y una conciliación de personas que siempre
+   cierra: total del año anterior + altas − bajas ± cambios = total del año.
+   Se cuenta con las mismas reglas del dibujo (visibleEn, plazasEn).
+   Una fila por cargo: si un cargo cambia de jefe y además suma personas se lee
+   en una sola línea, con una sola justificación (la del cargo en ese año).
+   ======================================================================== */
+const JUSTIF_MAX = 2000;
+const TCAMBIO = { alta:"Alta", baja:"Baja", mas:"Más personas", menos:"Menos personas",
+  jefe:"Cambio de jefe", nombre:"Cambio de nombre", dato:"Dato de personas" };
+const ORDEN_T = ["alta", "baja", "mas", "menos", "jefe", "nombre", "dato"];
+let INF = { p:null, y:null, area:"", tipo:"", soloPers:false, orden:"area" }, INFD = null;
+/* la justificación es por cargo y por año (el año al que se llega) */
+function fijarJustif(n, y, v){
+  v = String(v == null ? "" : v).slice(0, JUSTIF_MAX);
+  if(!v.trim()){
+    if(n.justifAnio){ delete n.justifAnio[String(y)]; if(!Object.keys(n.justifAnio).length) delete n.justifAnio; }
+    return;
+  }
+  if(!n.justifAnio) n.justifAnio = {};
+  n.justifAnio[String(y)] = v;
+}
+/* Área de una unidad en un año: el área de color que la contiene; sin color,
+   la unidad de primer nivel de la que depende (el órgano máximo es su propia área) */
+function areaEn(id, y){
+  let cur = id, n1 = null;
+  const vis = {};
+  while(cur && !vis[cur]){
+    vis[cur] = 1;
+    const n = S.nodes[cur];
+    if(!n) break;
+    if(n.areaColor) return n;
+    const p = padreEn(cur, y);
+    if(!n1 && (p === S.root || cur === S.root)) n1 = n;
+    cur = p;
+  }
+  return n1;
+}
+function datosInforme(p, y){
+  return conIndice(() => {
+    const F = [], R = { p, y, tp:0, ty:0, altas:0, altasP:0, altasSD:0, bajas:0, bajasP:0, bajasSD:0,
+      amp:0, ampP:0, red:0, redP:0, ganan:0, gananP:0, pierden:0, pierdenP:0, sinDato:0, jefe:0, nombre:0 };
+    const nom = (id, a) => { const n = S.nodes[id]; return n ? (tituloEn(n, a) || "(sin nombre)") : "—"; };
+    const pers = v => v === null ? "sin dato" : v + (v === 1 ? " persona" : " personas");
+    Object.keys(S.nodes).forEach(id => {
+      const n = S.nodes[id], vp = visibleEn(id, p), vy = visibleEn(id, y);
+      if(!vp && !vy) return;
+      const a = vp ? plazasEn(n, p) : null, b = vy ? plazasEn(n, y) : null;
+      if(vp) R.tp += a || 0;
+      if(vy) R.ty += b || 0;
+      const C = [];
+      let delta = null, aporte = 0, sd = false;
+      if(vy && !vp){
+        R.altas++;
+        if(b === null){ R.altasSD++; sd = true; } else R.altasP += b;
+        const j = padreEn(id, y);
+        C.push({ t:"alta", a:"No existía", d:pers(b) + (j ? " · depende de " + nom(j, y) : "") });
+        delta = b; aporte = b || 0;
+      } else if(vp && !vy){
+        R.bajas++;
+        if(a === null){ R.bajasSD++; sd = true; } else R.bajasP += a;
+        const j = padreEn(id, p);
+        C.push({ t:"baja", a:pers(a) + (j ? " · dependía de " + nom(j, p) : ""), d:"Deja de existir" });
+        delta = a === null ? null : -a; aporte = -(a || 0);
+      } else {
+        if(a !== null && b !== null){
+          delta = aporte = b - a;
+          if(delta > 0){ R.amp++; R.ampP += delta; C.push({ t:"mas", a:pers(a), d:pers(b) }); }
+          else if(delta < 0){ R.red++; R.redP -= delta; C.push({ t:"menos", a:pers(a), d:pers(b) }); }
+        } else if(a !== null || b !== null){
+          /* el dato aparece o desaparece: mueve el total y se dice aparte */
+          sd = true; aporte = (b || 0) - (a || 0);
+          if(b !== null){ R.ganan++; R.gananP += b; } else { R.pierden++; R.pierdenP += a; }
+          C.push({ t:"dato", a:pers(a), d:pers(b) });
+        } else { R.sinDato++; sd = true; }
+        const ja = padreEn(id, p), jb = padreEn(id, y);
+        if(ja !== jb){ R.jefe++; C.push({ t:"jefe", a:"Jefe: " + nom(ja, p), d:"Jefe: " + nom(jb, y) }); }
+        const ta = tituloEn(n, p), tb = tituloEn(n, y);
+        if(ta !== tb){ R.nombre++; C.push({ t:"nombre", a:"«" + (ta || "") + "»", d:"«" + (tb || "") + "»" }); }
+      }
+      if(!C.length) return;
+      const ay = vy ? y : p, ar = areaEn(id, ay);
+      F.push({ id, cargo:nom(id, ay), area: ar ? nom(ar.id, ay) : "—", C, delta, aporte, sd,
+        just: (n.justifAnio && typeof n.justifAnio[String(y)] === "string") ? n.justifAnio[String(y)] : "" });
+    });
+    R.calc = R.tp + R.altasP - R.bajasP + R.ampP - R.redP + R.gananP - R.pierdenP;
+    R.cuadra = R.calc === R.ty;
+    return { F, R };
+  });
+}
+/* filas de la conciliación: v con signo; la última es el total del año y dice si cuadra */
+function reconFilas(R){
+  const L = [{ k:"Total de personas en " + R.p, c:"", v:R.tp, tot:true, nota:"" }];
+  const sd = k => k ? k + " sin dato de personas (no suman)" : "";
+  L.push({ k:"Altas: cargos nuevos", c:R.altas, v:R.altasP, nota:sd(R.altasSD) });
+  L.push({ k:"Bajas: cargos que dejan de existir", c:R.bajas, v:-R.bajasP, nota:sd(R.bajasSD) });
+  L.push({ k:"Ampliación de cargos que siguen", c:R.amp, v:R.ampP, nota:"" });
+  L.push({ k:"Reducción de cargos que siguen", c:R.red, v:-R.redP, nota:"" });
+  if(R.ganan) L.push({ k:"Cargos que pasan a tener el dato", c:R.ganan, v:R.gananP, nota:"en " + R.p + " estaban sin dato" });
+  if(R.pierden) L.push({ k:"Cargos que quedan sin dato", c:R.pierden, v:-R.pierdenP, nota:"en " + R.y + " están sin dato" });
+  L.push({ k:"Total de personas en " + R.y, c:"", v:R.ty, tot:true,
+    nota: R.cuadra ? "cuadra con el total del organigrama" : "NO CUADRA: la suma da " + R.calc });
+  return L;
+}
+const conSigno = v => v > 0 ? "+" + v : v < 0 ? "−" + (-v) : "0";
+function notasRecon(R){
+  const L = [];
+  if(R.sinDato) L.push(R.sinDato + " cargo(s) sin dato de personas en los dos años: no suman en ninguno.");
+  if(R.jefe || R.nombre) L.push("Cambios de jefe: " + R.jefe + " · cambios de nombre: " + R.nombre + " (no mueven el total de personas).");
+  return L;
+}
+function filasInforme(){
+  if(!INFD) return [];
+  const loc = (a, b) => a.localeCompare(b, "es", { sensitivity:"base" });
+  const F = INFD.F.filter(f => (!INF.area || f.area === INF.area)
+    && (!INF.tipo || f.C.some(c => c.t === INF.tipo)) && (!INF.soloPers || f.aporte !== 0));
+  const ord = {
+    area: (a, b) => loc(a.area, b.area) || loc(a.cargo, b.cargo),
+    tipo: (a, b) => (ORDEN_T.indexOf(a.C[0].t) - ORDEN_T.indexOf(b.C[0].t)) || loc(a.area, b.area) || loc(a.cargo, b.cargo),
+    delta: (a, b) => (b.aporte - a.aporte) || loc(a.area, b.area) || loc(a.cargo, b.cargo),
+    cargo: (a, b) => loc(a.cargo, b.cargo) || loc(a.area, b.area)
+  };
+  return F.sort(ord[INF.orden] || ord.area);
+}
+function filtroTxt(){
+  const t = [];
+  if(INF.area) t.push("área " + INF.area);
+  if(INF.tipo) t.push(TCAMBIO[INF.tipo]);
+  if(INF.soloPers) t.push("solo cambios con personas");
+  return t.join(" · ");
+}
+function abrirInforme(){
+  const A = aniosOrd();
+  if(A.length < 2){ avisar("El informe de cambios compara dos años: agrega otro desde Año ▾", "i"); return; }
+  const y0 = anioAct();
+  INF.y = anioPrev(y0) == null ? A[1] : y0;
+  INF.p = anioPrev(INF.y);
+  const par = A.slice(1).map(a => { const b = anioPrev(a);
+    return `<option value="${a}"${a === INF.y ? " selected" : ""}>${b} → ${a} (${ROT_ANIO[tipoAnio(b)].toLowerCase()} → ${ROT_ANIO[tipoAnio(a)].toLowerCase()})</option>`; }).join("");
+  modal("Informe de cambios", `<div class="ic">
+    <div class="ic-ctrl">
+      <label>Años <select id="icPar">${par}</select></label>
+      <label>Área <select id="icArea"></select></label>
+      <label>Tipo <select id="icTipo"><option value="">Todos</option>${ORDEN_T.map(t =>
+        `<option value="${t}"${INF.tipo === t ? " selected" : ""}>${TCAMBIO[t]}</option>`).join("")}</select></label>
+      <label><input type="checkbox" id="icPers"${INF.soloPers ? " checked" : ""}> Solo cambios con personas</label>
+      <label>Orden <select id="icOrden">${[["area","Por área"],["tipo","Por tipo de cambio"],["delta","Por Δ personas"],["cargo","Por cargo"]]
+        .map(o => `<option value="${o[0]}"${INF.orden === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select></label>
+      <span class="sp"></span>
+      <button class="b" id="icCsv" title="Tabla y conciliación en CSV para Excel (con lo que muestran los filtros)">Excel (CSV)</button>
+      <button class="b" id="icPrint" title="Vista de impresión A4 apaisada: elige «Guardar como PDF» en el diálogo">Imprimir / PDF</button>
+      <button class="b" id="icCopiar" title="Copiar la conciliación y la tabla para pegarlas en Word">Copiar tabla</button>
+    </div>
+    <div id="icCuerpo"></div></div>`);
+  const o = $("#ovl");
+  o.querySelector(".mbox").classList.add("ancho");
+  /* cada justificación es una edición: una foto de deshacer al empezar a escribir en ella */
+  o.addEventListener("input", ev => {
+    const el = ev.target;
+    if(!el.matches || !el.matches("textarea[data-just]") || el === campoEnEdicion) return;
+    snap(); campoEnEdicion = el; botonesDeshacer();
+  }, true);
+  o.addEventListener("focusout", ev => { if(ev.target === campoEnEdicion) campoEnEdicion = null; });
+  const cuerpo = $("#icCuerpo");
+  cuerpo.addEventListener("input", ev => {
+    const el = ev.target;
+    if(!el.matches("textarea[data-just]")) return;
+    const n = S.nodes[el.getAttribute("data-just")];
+    if(!n) return;
+    fijarJustif(n, INF.y, el.value);
+    const f = INFD && INFD.F.find(x => x.id === n.id);
+    if(f) f.just = el.value.slice(0, JUSTIF_MAX);
+    autosave(); botonesDeshacer();
+  });
+  cuerpo.addEventListener("change", ev => { if(ev.target.matches("textarea[data-just]")) renderCanvas(); });   /* el tooltip */
+  $("#icPar").onchange = e => { INF.y = +e.target.value; INF.p = anioPrev(INF.y); pintarInforme(true); };
+  $("#icArea").onchange = e => { INF.area = e.target.value; pintarInforme(false); };
+  $("#icTipo").onchange = e => { INF.tipo = e.target.value; pintarInforme(false); };
+  $("#icPers").onchange = e => { INF.soloPers = e.target.checked; pintarInforme(false); };
+  $("#icOrden").onchange = e => { INF.orden = e.target.value; pintarInforme(false); };
+  $("#icCsv").onclick = informeCSV;
+  $("#icPrint").onclick = imprimirInforme;
+  $("#icCopiar").onclick = copiarInforme;
+  pintarInforme(true);
+}
+function pintarInforme(recalcular){
+  if(recalcular || !INFD) INFD = datosInforme(INF.p, INF.y);
+  const R = INFD.R;
+  const areas = INFD.F.map(f => f.area).filter((a, i, v) => v.indexOf(a) === i)
+    .sort((a, b) => a.localeCompare(b, "es", { sensitivity:"base" }));
+  if(INF.area && areas.indexOf(INF.area) < 0) INF.area = "";
+  const sa = $("#icArea");
+  if(sa) sa.innerHTML = `<option value="">Todas</option>` + areas.map(a =>
+    `<option value="${esc(a)}"${a === INF.area ? " selected" : ""}>${esc(a)}</option>`).join("");
+  const F = filasInforme();
+  const rec = reconFilas(R).map(f => `<tr${f.tot ? ` class="tot"` : ""}><td>${esc(f.k)}</td><td class="n">${f.c === "" ? "" : f.c + (f.c === 1 ? " cargo" : " cargos")}</td>
+    <td class="n">${f.tot ? f.v : conSigno(f.v)}</td><td class="nt">${f.tot && f.nota ? `<span class="${R.cuadra ? "ic-ok" : "ic-mal"}">${R.cuadra ? "✓ " : ""}${esc(f.nota)}</span>` : esc(f.nota)}</td></tr>`).join("");
+  const notas = notasRecon(R).map(t => `<p class="hint" style="margin:2px 0">${esc(t)}</p>`).join("");
+  const filas = F.map(f => `<tr><td class="c">${esc(f.cargo)}</td><td>${esc(f.area)}</td>
+    <td>${f.C.map(c => `<span class="ic-chip t-${c.t}">${TCAMBIO[c.t]}</span>`).join("<br>")}</td>
+    <td>${f.C.map(c => `<div>${esc(c.a)}</div>`).join("")}</td><td>${f.C.map(c => `<div>${esc(c.d)}</div>`).join("")}</td>
+    <td class="n">${f.delta === null ? "sin dato" : conSigno(f.delta)}</td>
+    <td><textarea data-just="${esc(f.id)}" maxlength="${JUSTIF_MAX}" rows="2" aria-label="Justificación: ${esc(f.cargo)}"
+      placeholder="Por qué cambia…">${esc(f.just)}</textarea></td></tr>`).join("");
+  const nTot = INFD.F.length;
+  $("#icCuerpo").innerHTML = `<div class="ic-res"><div>
+      <h3 style="margin:0 0 6px;font-size:12px">Conciliación de personas ${R.p} → ${R.y}</h3>
+      <table class="ic-rec">${rec}</table>${notas}</div></div>
+    <h3 style="margin:12px 0 6px;font-size:12px">Cambios por cargo <span class="badge">${F.length === nTot ? nTot : F.length + " de " + nTot}</span>
+      ${filtroTxt() ? `<em class="hint" style="font-weight:400"> · filtro: ${esc(filtroTxt())}</em>` : ""}</h3>
+    ${F.length ? `<table class="ic-tab"><thead><tr><th>Cargo</th><th>Área</th><th>Tipo de cambio</th><th>Antes (${R.p})</th>
+      <th>Después (${R.y})</th><th style="text-align:right">Δ personas</th><th style="width:30%">Justificación</th></tr></thead><tbody>${filas}</tbody></table>`
+      : `<p class="empty">${nTot ? "Ningún cambio con estos filtros." : "No hay cambios entre " + R.p + " y " + R.y + "."}</p>`}
+    <p class="hint">La justificación se guarda en el archivo junto al cargo y su año (${R.y}); sale en el CSV, en la
+      impresión y al pasar el cursor sobre la caja. Ctrl+Z la deshace al cerrar el informe.</p>`;
+}
+/* lo mismo, como documento: para imprimir y para pegar en Word (estilos en línea) */
+function informeHTML(){
+  const R = INFD.R, F = filasInforme(), m = S.meta;
+  const bd = "border:1px solid #999;padding:3px 6px;vertical-align:top;text-align:left";
+  const th = bd + ";background:#eeeeee;font-size:8.5pt";
+  const lbl = t => `<span style="display:inline-block;padding:0 5px;border:1px solid #444;border-radius:3px;font-size:8pt;font-weight:700">${t}</span>`;
+  const rec = reconFilas(R).map(f => { const b = f.tot ? ";font-weight:700" : "";
+    return `<tr><td style="${bd + b}">${esc(f.k)}</td><td style="${bd + b};text-align:right">${f.c === "" ? "" : f.c}</td>`
+      + `<td style="${bd + b};text-align:right">${f.tot ? f.v : conSigno(f.v)}</td><td style="${bd};color:#444">${esc(f.nota)}</td></tr>`; }).join("");
+  const filas = F.map(f => `<tr><td style="${bd};font-weight:600">${esc(f.cargo)}</td><td style="${bd}">${esc(f.area)}</td>`
+    + `<td style="${bd}">${f.C.map(c => TCAMBIO[c.t]).join("<br>")}</td><td style="${bd}">${f.C.map(c => esc(c.a)).join("<br>")}</td>`
+    + `<td style="${bd}">${f.C.map(c => esc(c.d)).join("<br>")}</td><td style="${bd};text-align:right;white-space:nowrap">${f.delta === null ? "sin dato" : conSigno(f.delta)}</td>`
+    + `<td style="${bd};white-space:pre-wrap">${esc(f.just)}</td></tr>`).join("");
+  return `<div style="font:9.5pt 'Segoe UI',Arial,sans-serif;color:#111">
+    <h1 style="font-size:15pt;margin:0 0 3pt">${esc(m.titulo || "Organigrama")}</h1>
+    <p style="font-size:11pt;margin:0 0 3pt">Informe de cambios <b>${R.p}</b> ${lbl(ROT_ANIO[tipoAnio(R.p)])} → <b>${R.y}</b> ${lbl(ROT_ANIO[tipoAnio(R.y)])}</p>
+    <p style="font-size:9pt;color:#444;margin:0 0 8pt">Elaborado por: ${esc(m.unidad || "—")} · Fecha: ${fechaLarga(hoy())}${
+      filtroTxt() ? " · Filtro: " + esc(filtroTxt()) : ""}</p>
+    <h2 style="font-size:10.5pt;margin:8pt 0 4pt">Conciliación de personas</h2>
+    <table style="border-collapse:collapse;min-width:55%"><tr><th style="${th}">Concepto</th><th style="${th}">Cargos</th>
+      <th style="${th}">Personas</th><th style="${th}">Nota</th></tr>${rec}</table>
+    ${notasRecon(R).map(t => `<p style="font-size:8.5pt;color:#444;margin:3pt 0 0">${esc(t)}</p>`).join("")}
+    <h2 style="font-size:10.5pt;margin:10pt 0 4pt">Cambios por cargo (${F.length})</h2>
+    <table style="border-collapse:collapse;width:100%"><thead style="display:table-header-group"><tr><th style="${th}">Cargo</th>
+      <th style="${th}">Área</th><th style="${th}">Tipo de cambio</th><th style="${th}">Antes (${R.p})</th><th style="${th}">Después (${R.y})</th>
+      <th style="${th}">Δ personas</th><th style="${th};width:30%">Justificación</th></tr></thead><tbody>${filas}</tbody></table></div>`;
+}
+function imprimirInforme(){
+  let st = document.getElementById("pageStyle");
+  if(!st){ st = document.createElement("style"); st.id = "pageStyle"; document.head.appendChild(st); }
+  st.textContent = "@page{size:A4 landscape;margin:12mm} #printHost tr{page-break-inside:avoid}";
+  $("#printHost").innerHTML = informeHTML();
+  setTimeout(() => window.print(), 80);
+}
+async function copiarInforme(){
+  const h = informeHTML();
+  const txt = [["Cargo","Área","Tipo de cambio","Antes","Después","Δ personas","Justificación"].join("\t")]
+    .concat(filasInforme().map(f => [f.cargo, f.area, f.C.map(c => TCAMBIO[c.t]).join(" · "), f.C.map(c => c.a).join(" | "),
+      f.C.map(c => c.d).join(" | "), f.delta === null ? "sin dato" : f.delta, f.just.replace(/\s+/g, " ")].join("\t"))).join("\r\n");
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([h], { type:"text/html" }),
+      "text/plain": new Blob([txt], { type:"text/plain" }) })]);
+  } catch(e){
+    /* sin permiso del portapapeles (p. ej. abierto desde el disco): se copia la selección */
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:-10000px;top:0;background:#fff";
+    d.innerHTML = h;
+    document.body.appendChild(d);
+    const r = document.createRange(); r.selectNodeContents(d);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch(e2){}
+    s.removeAllRanges(); d.remove();
+    if(!ok){ avisar("No se pudo copiar: usa Imprimir / PDF o Excel (CSV)", "w"); return; }
+  }
+  status("Tabla copiada: pégala en Word");
+}
+function informeCSV(){
+  const R = INFD.R, F = filasInforme(), q = qCSV, m = S.meta;
+  const L = [[q("Informe de cambios"), q(m.titulo || "")].join(";"),
+    [q("Años"), q(R.p + " (" + ROT_ANIO[tipoAnio(R.p)] + ") a " + R.y + " (" + ROT_ANIO[tipoAnio(R.y)] + ")")].join(";"),
+    [q("Elaborado por"), q(m.unidad || "")].join(";"),
+    [q("Fecha del informe"), q(fechaLarga(hoy()))].join(";")];
+  if(filtroTxt()) L.push([q("Filtro"), q(filtroTxt())].join(";"));
+  L.push("", [q("Conciliación de personas"), q("Cargos"), q("Personas"), q("Nota")].join(";"));
+  reconFilas(R).forEach(f => L.push([q(f.k), f.c, f.v, q(f.nota)].join(";")));
+  notasRecon(R).forEach(t => L.push(q(t)));
+  L.push("", ["Cargo","Área","Tipo de cambio","Antes (" + R.p + ")","Después (" + R.y + ")","Δ personas","Justificación"].map(q).join(";"));
+  F.forEach(f => L.push([q(f.cargo), q(f.area), q(f.C.map(c => TCAMBIO[c.t]).join(" · ")), q(f.C.map(c => c.a).join(" | ")),
+    q(f.C.map(c => c.d).join(" | ")), f.delta === null ? q("sin dato") : f.delta, q(f.just)].join(";")));
+  bajar(slug().replace(/-\d{4}$/, "") + "-cambios-" + R.p + "-" + R.y + ".csv",
+    new Blob(["﻿" + L.join("\r\n")], { type:"text/csv;charset=utf-8" }));
+  status("Informe de cambios exportado en CSV");
+}
+
+/* ========================= BUSCAR Y PLEGAR RAMAS ========================= */
+let BUS = { q:"", ids:[], i:-1 };
+/* cargos del año que se ve, en el orden del árbol, cuyo nombre, categoría o
+   titular contienen el texto (sin importar tildes ni mayúsculas) */
+function buscarIds(q){
+  const y = anioAct(), t = normTxt(q).trim();
+  if(!t) return [];
+  const orden = [], vis = Object.create(null);
+  (function walk(id){
+    if(vis[id] || !S.nodes[id]) return;
+    vis[id] = 1;
+    if(visibleEn(id, y)) orden.push(id);
+    kidsAll(id).forEach(k => walk(k.id));
+  })(S.root);
+  return orden.filter(id => { const n = S.nodes[id];
+    return [tituloEn(n, y), n.categoria, n.titular].some(v => normTxt(v).indexOf(t) >= 0); });
+}
+function pintarBusqueda(recalcular){
+  if(recalcular && BUS.q){
+    const cur = BUS.ids[BUS.i];
+    BUS.ids = buscarIds(BUS.q);
+    BUS.i = BUS.ids.indexOf(cur);
+  }
+  const marcadas = document.querySelectorAll("#world .nd.bus");
+  if(BUS.q && BUS.ids.length){
+    const set = Object.create(null);
+    BUS.ids.forEach(id => { set[id] = 1; });
+    marcadas.forEach(g => { if(!set[g.getAttribute("data-id")]) g.classList.remove("bus"); });
+    document.querySelectorAll("#world .nd").forEach(g => { if(set[g.getAttribute("data-id")]) g.classList.add("bus"); });
+  } else marcadas.forEach(g => g.classList.remove("bus"));
+  const n = $("#buscaN");
+  if(!n) return;
+  n.textContent = !BUS.q ? "" : !BUS.ids.length ? "sin resultados"
+    : BUS.i >= 0 ? (BUS.i + 1) + " de " + BUS.ids.length : BUS.ids.length + (BUS.ids.length === 1 ? " resultado" : " resultados");
+  n.className = BUS.q && !BUS.ids.length ? "no" : "";
+}
+function irBusqueda(paso){
+  if(!BUS.ids.length){ pintarBusqueda(false); return; }
+  const L = BUS.ids.length;
+  BUS.i = BUS.i < 0 ? (paso > 0 ? 0 : L - 1) : (BUS.i + paso + L) % L;
+  const id = BUS.ids[BUS.i];
+  if(desplegarHasta(id)) renderCanvas();
+  irACaja(id);
+  pintarBusqueda(false);
+}
+function initBusqueda(){
+  const b = $("#busca");
+  b.addEventListener("input", () => {
+    BUS.q = b.value.trim(); BUS.i = -1;
+    BUS.ids = BUS.q ? conIndice(() => buscarIds(BUS.q)) : [];
+    if(BUS.ids.length) irBusqueda(1); else pintarBusqueda(false);
+  });
+  b.addEventListener("keydown", ev => {
+    if(ev.key === "Enter"){ ev.preventDefault(); if(BUS.q) irBusqueda(ev.shiftKey ? -1 : 1); }
+    else if(ev.key === "Escape"){ ev.preventDefault(); cerrarBusqueda(); }
+  });
+}
+function cerrarBusqueda(){
+  $("#busca").value = "";
+  BUS = { q:"", ids:[], i:-1 };
+  pintarBusqueda(false);
+  $("#svg").focus();
+}
+/* despliega las ramas plegadas que tapan a la unidad; dice si cambió algo */
+function desplegarHasta(id){
+  const y = anioAct(), vis = {};
+  let cur = padreEn(id, y), cambio = false;
+  while(cur && !vis[cur]){
+    vis[cur] = 1;
+    if(PLEG[cur]){ delete PLEG[cur]; cambio = true; }
+    cur = padreEn(cur, y);
+  }
+  return cambio;
+}
+/* Plegar es solo de la vista: la caja plegada se queda donde estaba en la pantalla */
+function plegar(id, on){
+  if(!id || !S.nodes[id]) return;
+  if(on && !conIndice(() => kidsTree(id).length + kidsSide(id).length)){ status("Esta unidad no tiene dependencias que plegar"); return; }
+  if(!on && !PLEG[id]) return;
+  if(on) PLEG[id] = 1; else delete PLEG[id];
+  if(on && sel && sel !== id && conIndice(() => descendientes(id)).indexOf(sel) >= 0) sel = id;
+  const antes = P[id] ? { x:P[id].x, y:P[id].y } : null;
+  renderCanvas();
+  if(antes && P[id]){ S.view.x += (antes.x - P[id].x) * S.view.z; S.view.y += (antes.y - P[id].y) * S.view.z; aplicarVista(); }
+  renderNode();
+  status(on ? "Rama plegada solo en pantalla: las exportaciones salen completas" : "Rama desplegada");
+}
+function desplegarTodo(){
+  PLEG = Object.create(null);
+  renderCanvas(); renderNode();
+  status("Todas las ramas desplegadas");
+}
+
+/* ===================== EXPORTAR UN ÁREA Y DIAPOSITIVA 16:9 =================
+   Un área se exporta como si fuera el organigrama entero: la unidad elegida
+   hace de órgano máximo y van sus adosadas y todo lo que depende de ella en el
+   año que se ve, con su propia simbología, resumen y cajetín («Área: …»,
+   ámbito específico). Se dibuja desde una copia del estado: S no se toca. */
+let EXP = { alcance:"todo", formato:"png", dpi:null, papel:null, res:"1920", sinCaj:false, slideFmt:"png" };
+function estadoArea(id){
+  const y = anioAct();
+  const ids = conIndice(() => [id].concat(descendientes(id)).filter(x => visibleEn(x, y)));
+  const T = clone({ v:S.v, root:id, meta:S.meta, cfg:S.cfg, rel:S.rel, view:S.view, nodes:{} });
+  ids.forEach(x => { T.nodes[x] = clone(S.nodes[x]); });
+  /* para que el cuadro de crecimiento del área diga la verdad: van también los
+     cargos del área que se dan de baja (no se dibujan, cuentan como bajas), y
+     se anota qué existía el año anterior en el organigrama completo (un cargo
+     que llega de otra área no es nuevo) */
+  const p = anioPrev(y), antes = {};
+  if(p != null) conIndice(() => {
+    const hijos = {}, vis = {};
+    Object.values(S.nodes).forEach(n => { const q = padreEn(n.id, p); if(q) (hijos[q] || (hijos[q] = [])).push(n.id); });
+    (function walk(x){ (hijos[x] || []).forEach(k => {
+      if(vis[k]) return;
+      vis[k] = 1;
+      if(!T.nodes[k] && visibleEn(k, p) && !visibleEn(k, y)) T.nodes[k] = clone(S.nodes[k]);
+      walk(k);
+    }); })(id);
+    Object.keys(T.nodes).forEach(x => { if(visibleEn(x, p)) antes[x] = 1; });
+  });
+  const r = T.nodes[id];
+  r.parent = null; r.parentAnio = {}; r.nivelVisual = null;
+  T.rel = T.rel.filter(q => T.nodes[q.a] && T.nodes[q.b]);
+  T.meta.subtitulo = S.meta.titulo || "";
+  T.meta.titulo = "Área: " + (nomAnio(S.nodes[id]) || "(sin nombre)");
+  T.meta.ambito = "especifico";
+  T._antes = antes;          /* no es parte del organigrama: solo para dibujar el área */
+  return T;
+}
+/* dibuja con otro estado (un área, o sin cajetín) y deja todo como estaba */
+function conEstado(T, fn){
+  const g = { S, sel, IDX, AREA_ANTES };
+  S = T; IDX = null; AREA_ANTES = T._antes || null;
+  try { return conGeometria(fn); } finally { S = g.S; sel = g.sel; IDX = g.IDX; AREA_ANTES = g.AREA_ANTES; }
+}
+function imprimirSVG(svg, papel){
+  let st = document.getElementById("pageStyle");
+  if(!st){ st = document.createElement("style"); st.id = "pageStyle"; document.head.appendChild(st); }
+  st.textContent = `@page{size:${papel};margin:10mm}`;
+  $("#printHost").innerHTML = svg;
+  setTimeout(() => window.print(), 80);
+}
+/* PNG de un SVG ya armado. Misma regla de tope que exportPNG */
+function pngDesdeSVG(r, pedida, nombreDe){
+  return new Promise(res => {
+    const LADO = 16000, AREA = 180e6;
+    const tope = Math.min(LADO/r.w, LADO/r.h, Math.sqrt(AREA/(r.w*r.h)));
+    const escala = Math.max(1, Math.min(pedida, Math.floor(tope*10)/10));
+    if(escala < pedida) avisar(`Imagen muy grande: PNG a ${escala}x en vez de ${pedida}x (usa SVG o PDF para calidad total)`, "w");
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(r.w * escala); cv.height = Math.round(r.h * escala);
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = S.cfg.colLienzo; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      cv.toBlob(b => {
+        if(!b){ avisar("El PNG salió demasiado grande para el navegador: exporta en SVG o PDF", "e"); res(null); return; }
+        bajar(nombreDe(escala), b);
+        status(`PNG exportado ${cv.width}×${cv.height} px`);
+        res({ w:cv.width, h:cv.height, escala });
+      });
+    };
+    img.onerror = () => { avisar("No se pudo generar el PNG", "e"); res(null); };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(r.svg);
+  });
+}
+/* Diapositiva 16:9: banda de título (título · año · VIGENTE/PROPUESTA) y el
+   organigrama encajado con márgenes, sin deformarlo. Se compone en 1920×1080
+   y el 4K es el mismo dibujo al doble. */
+function diapositiva(r, o){
+  const W = 1920, H = 1080, BANDA = 96, M = 44;
+  const px = +o.res === 3840 ? 3840 : 1920, ph = px * 9 / 16;
+  const ax = M, ay = BANDA + 26, aw = W - 2*M, ah = H - ay - M;
+  const k = Math.min(aw / r.w, ah / r.h, 2.5);      /* un organigrama chico no se agiganta */
+  const cw = r.w * k, ch = r.h * k, cx = ax + (aw - cw)/2, cy = ay + (ah - ch)/2, f = v => v.toFixed(1);
+  const interior = r.svg.replace(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+"/,
+    `<svg x="${f(cx)}" y="${f(cy)}" width="${f(cw)}" height="${f(ch)}" preserveAspectRatio="xMidYMid meet"`);
+  const m = r.meta, fam = `font-family="'Segoe UI',system-ui,Arial,sans-serif"`;
+  const fondo = hex6(S.cfg.colMando), tinta = lum(fondo) > .4 ? "#111827" : "#ffffff";
+  const et = r.y + (r.multi ? "  ·  " + ROT_ANIO[r.tipo] : "");
+  const colEt = r.tipo === "propuesta" ? S.cfg.colNuevoBorde : r.tipo === "historico" ? "#64748b" : "#2e7d32";
+  const wEt = anchoAprox(et, 22, true) + 44, libre = W - 2*M - wEt - 30;
+  let fs = 36, tit = m.titulo || "Organigrama";
+  while(fs > 22 && anchoAprox(tit, fs, true) > libre) fs -= 2;
+  if(anchoAprox(tit, fs, true) > libre){ while(tit.length > 4 && anchoAprox(tit + "…", fs, true) > libre) tit = tit.slice(0, -1); tit += "…"; }
+  let sub = [m.subtitulo, m.unidad ? "Elaborado por " + m.unidad : "", m.fecha ? "Actualizado " + fechaLarga(m.fecha) : ""]
+    .filter(Boolean).join("  ·  ");
+  while(sub.length > 4 && anchoAprox(sub, 17, false) > libre) sub = sub.slice(0, -2) + "…";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${ph}" viewBox="0 0 ${W} ${H}">`
+    + `<rect width="${W}" height="${H}" fill="${esc(S.cfg.colLienzo)}"/>`
+    + `<rect width="${W}" height="${BANDA}" fill="${esc(fondo)}"/>`
+    + `<text x="${M}" y="${sub ? 52 : 61}" ${fam} font-weight="700" font-size="${fs}" fill="${tinta}">${esc(tit)}</text>`
+    + (sub ? `<text x="${M}" y="81" ${fam} font-size="17" fill="${tinta}" fill-opacity=".82">${esc(sub)}</text>` : "")
+    + `<rect x="${f(W - M - wEt)}" y="${(BANDA - 44)/2}" width="${f(wEt)}" height="44" rx="22" fill="${esc(colEt)}"/>`
+    + `<text x="${f(W - M - wEt/2)}" y="${BANDA/2 + 8}" text-anchor="middle" ${fam} font-weight="700" font-size="22" fill="#ffffff">${esc(et)}</text>`
+    + interior + `</svg>`;
+  return { w:px, h:ph, svg, caja:{ x:cx, y:cy, w:cw, h:ch, k, banda:BANDA } };
+}
+/* o: { alcance:"todo"|"area", area, formato:"png"|"svg"|"pdf"|"slide", dpi, papel, res, sinCaj, slideFmt } */
+function exportarCon(o){
+  let T = null;
+  if(o.alcance === "area" && o.area && S.nodes[o.area]) T = estadoArea(o.area);
+  if(o.formato === "slide" && o.sinCaj){ T = T || clone(S); T.cfg.verCajetin = false; T.cfg.verResumen = false; }
+  const hacer = () => { const r = svgString();
+    return Object.assign(r, { nombre:slug(), meta:clone(S.meta), y:anioAct(), tipo:tipoAnio(), multi:aniosOrd().length > 1 }); };
+  const r = T ? conEstado(T, hacer) : hacer();
+  const svgBlob = t => new Blob([t], { type:"image/svg+xml;charset=utf-8" });
+  if(o.formato === "svg"){ bajar(r.nombre + ".svg", svgBlob(r.svg)); status("SVG vectorial exportado"); return Promise.resolve(r); }
+  if(o.formato === "pdf"){ imprimirSVG(r.svg, o.papel || $("#selPapel").value); return Promise.resolve(r); }
+  if(o.formato === "png") return pngDesdeSVG(r, +o.dpi || +$("#selDpi").value, e => r.nombre + "-" + e + "x.png");
+  const d = diapositiva(r, o);
+  if(o.slideFmt === "svg"){ bajar(r.nombre + "-16x9.svg", svgBlob(d.svg)); status("Diapositiva 16:9 exportada en SVG"); return Promise.resolve(d); }
+  return pngDesdeSVG(d, 1, () => r.nombre + "-16x9-" + d.w + "x" + d.h + ".png").then(x => x && Object.assign(x, { caja:d.caja }));
+}
+function dialogoExportar(op){
+  op = op || {};
+  const y = anioAct();
+  const cand = op.area || sel;
+  const areaId = cand && S.nodes[cand] && visibleEn(cand, y) ? cand : null;
+  const nArea = areaId ? conIndice(() => descendientes(areaId).filter(x => visibleEn(x, y)).length) : 0;
+  const hayArea = !!areaId && nArea > 0;
+  const alc = op.area ? (hayArea ? "area" : "todo") : (op.formato ? "todo" : EXP.alcance === "area" && hayArea ? "area" : "todo");
+  const fmt = op.formato || (op.area ? (EXP.formato === "slide" ? "png" : EXP.formato) : EXP.formato);
+  const dpi = EXP.dpi || $("#selDpi").value, papel = EXP.papel || $("#selPapel").value;
+  const opc = (sel0, L) => L.map(x => `<option value="${x[0]}"${String(x[0]) === String(sel0) ? " selected" : ""}>${x[1]}</option>`).join("");
+  const radio = (nm, v, on, dis) => `<input type="radio" name="${nm}" value="${v}"${on ? " checked" : ""}${dis ? " disabled" : ""}>`;
+  modal("Exportar", `<div class="ex">
+    <fieldset><legend>Qué exportar (${y})</legend>
+      <label>${radio("exAlc", "todo", alc === "todo")} Todo el organigrama</label>
+      <label>${radio("exAlc", "area", alc === "area", !hayArea)} ${hayArea
+        ? `Solo el área <b>${esc(nomAnio(S.nodes[areaId]) || "(sin nombre)")}</b> (${nArea + 1} unidades), con su propio cajetín`
+        : "Solo un área"}</label>
+      ${hayArea ? "" : `<p class="hint" style="margin:0 0 0 24px">Para exportar un área, selecciona en el lienzo la caja que la encabeza.</p>`}
+    </fieldset>
+    <fieldset><legend>Formato</legend>
+      <label>${radio("exFmt", "png", fmt === "png")} PNG <select id="exDpi">${opc(dpi, [[2,"2x"],[3,"3x"],[4,"4x"],[6,"6x"],[8,"8x"]])}</select></label>
+      <label>${radio("exFmt", "svg", fmt === "svg")} SVG vectorial</label>
+      <label>${radio("exFmt", "pdf", fmt === "pdf")} PDF (diálogo de impresión) <select id="exPapel">${
+        opc(papel, Array.prototype.map.call($("#selPapel").options, x => [x.value, x.textContent]))}</select></label>
+      <label>${radio("exFmt", "slide", fmt === "slide")} Diapositiva 16:9 para presentaciones</label>
+      <div class="ex-sub" id="exSlide">
+        <label>Tamaño <select id="exRes">${opc(EXP.res, [["1920","1920 × 1080 (Full HD)"],["3840","3840 × 2160 (4K)"]])}</select></label>
+        <label>Archivo <select id="exSlideFmt">${opc(EXP.slideFmt, [["png","PNG"],["svg","SVG"]])}</select></label>
+        <label><input type="checkbox" id="exSinCaj"${EXP.sinCaj ? " checked" : ""}> Sin cajetín ni cuadro resumen (más espacio para el gráfico)</label>
+        <p class="hint" style="margin:2px 0 0">Lleva una banda con el título, el año y si es vigente o propuesta.</p>
+      </div>
+    </fieldset>
+    <p class="hint">Siempre sale completo, aunque en pantalla tengas ramas plegadas.</p></div>
+    <div class="btnrow"><button class="b on" id="exOk" data-foco>Exportar</button><button class="b" id="exNo">Cancelar</button></div>`);
+  const val = nm => { const e = document.querySelector(`#ovl input[name="${nm}"]:checked`); return e ? e.value : ""; };
+  const pintar = () => {
+    const sl = val("exFmt") === "slide";
+    document.querySelectorAll("#exSlide select, #exSlide input").forEach(e => { e.disabled = !sl; });
+    $("#exSlide").style.opacity = sl ? 1 : .5;
+  };
+  document.querySelectorAll('#ovl input[name="exFmt"]').forEach(e => e.onchange = pintar);
+  pintar();
+  $("#exNo").onclick = closeModal;
+  $("#exOk").onclick = () => {
+    const o = { alcance:val("exAlc"), area:areaId, formato:val("exFmt"), dpi:$("#exDpi").value, papel:$("#exPapel").value,
+      res:$("#exRes").value, sinCaj:$("#exSinCaj").checked, slideFmt:$("#exSlideFmt").value };
+    EXP = { alcance:o.alcance, formato:o.formato, dpi:o.dpi, papel:o.papel, res:o.res, sinCaj:o.sinCaj, slideFmt:o.slideFmt };
+    closeModal();
+    exportarCon(o);
+  };
+}
+
 /* ================================ MODALES ================================ */
 function closeModal(){ const o = $("#ovl"); if(o) o.remove(); }
 /* Un aviso es un diálogo: se anuncia con su título, el foco entra (al control
@@ -2919,7 +3643,7 @@ function refresh(){
   autosave();
 }
 function fitView(){
-  conIndice(layout);
+  conIndice(() => { vistaPlegada = true; try { layout(); } finally { vistaPlegada = false; } });
   const b = bboxTotal(), st = $("#stage").getBoundingClientRect(), fz = franjaAlto();   /* la franja del año tapa arriba */
   const z = Math.min(3, Math.max(.12, Math.min((st.width - 60)/Math.max(1,b.w), (st.height - fz - 60)/Math.max(1,b.h))));
   S.view.z = z;
@@ -3007,6 +3731,8 @@ function initEventos(){
   const svg = $("#svg");
   svg.addEventListener("mousedown", ev => {
     if(ev.button !== 0) return;
+    const plg = ev.target && ev.target.closest ? ev.target.closest("[data-plg]") : null;
+    if(plg && !coordMode){ ev.preventDefault(); const pid = plg.getAttribute("data-plg"); plegar(pid, !PLEG[pid]); return; }
     const pt = aMundo(ev), id = nodoEn(pt);
     if(coordMode){
       if(!id) return;
@@ -3058,6 +3784,7 @@ function initEventos(){
     }
   });
   svg.addEventListener("dblclick", ev => {
+    if(ev.target && ev.target.closest && ev.target.closest("[data-plg]")) return;
     const id = nodoEn(aMundo(ev));
     if(!id) return;
     seleccionar(id);
@@ -3087,6 +3814,8 @@ function initEventos(){
       if(k === "Escape") el.blur();
       return;
     }
+    /* Ctrl+F lleva al buscador de cargos (dentro de un campo, el del navegador) */
+    if(ev.ctrlKey && !ev.altKey && (k === "f" || k === "F")){ ev.preventDefault(); const b = $("#busca"); b.focus(); b.select(); return; }
     if(ev.ctrlKey && (k === "z" || k === "Z")){ ev.preventDefault(); undo(); return; }
     if(ev.ctrlKey && (k === "y" || k === "Y")){ ev.preventDefault(); redo(); return; }
     if(k === "Escape"){ setCoord(false); sel = null; refresh(); return; }
@@ -3100,6 +3829,10 @@ function initEventos(){
       ev.preventDefault(); navegar(k); return;
     }
     if(k === "Delete"){ ev.preventDefault(); borrar(); return; }
+    if((k === "-" || k === "+") && !ev.ctrlKey && !ev.altKey && !ev.metaKey){
+      if(sel){ ev.preventDefault(); plegar(sel, k === "-"); }
+      return;
+    }
     if(k === "Tab"){
       if(ev.shiftKey) return;        /* Mayús+Tab sale del lienzo: el teclado nunca queda atrapado */
       ev.preventDefault(); agregar("linea", false); return;
@@ -3821,6 +4554,11 @@ function sanearEstado(d){
     if(obj(o.tituloAnio)) Object.keys(o.tituloAnio).forEach(a => {
       if(esAnio(a) && o.tituloAnio[a] != null) n.tituloAnio[a] = txt(o.tituloAnio[a]);
     });
+    /* justificación del cambio de ese año (informe de cambios): solo texto, con tope */
+    if(obj(o.justifAnio)) Object.keys(o.justifAnio).forEach(a => {
+      const v = o.justifAnio[a];
+      if(esAnio(a) && typeof v === "string" && v.trim()) (n.justifAnio || (n.justifAnio = {}))[a] = v.slice(0, JUSTIF_MAX);
+    });
     if(k !== root && obj(o.parentAnio)) Object.keys(o.parentAnio).forEach(a => {
       const v = o.parentAnio[a];
       if(esAnio(a) && existe(v) && v !== k) n.parentAnio[a] = v;
@@ -3867,6 +4605,7 @@ function aplicarEstado(d){
   S = sanearEstado(d);
   if(!S.nodes[sel]) sel = null;
   undoStack = []; redoStack = [];
+  PLEG = Object.create(null);           /* otro organigrama: se ve completo */
 }
 function pintarPildora(txt, tono){
   const p = $("#pill");
@@ -4175,6 +4914,9 @@ function init(){
   $("#btArchivo").onclick = abrirArchivoModal;
   $("#btPng").onclick = exportPNG;
   $("#btPrint").onclick = imprimir;
+  $("#btSlide").onclick = () => dialogoExportar({ formato:"slide" });
+  $("#btDesplegar").onclick = desplegarTodo;
+  initBusqueda();
   $("#btUndo").onclick = undo;
   $("#btRedo").onclick = redo;
   $("#btFit").onclick = fitView;
