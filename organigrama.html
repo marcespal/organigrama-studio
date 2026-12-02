@@ -326,6 +326,7 @@ html[data-theme="dark"] .t-jefe,html[data-theme="dark"] .t-nombre{background:#2a
       </select>
       <button class="b" id="btSvg" title="Exportar vectorial SVG">SVG</button>
       <button class="b" id="btCsv" title="Exportar el padrón de unidades y plazas">CSV</button>
+      <button class="b" id="btXlsx" title="Libro de Excel: plantilla por año, resumen con fórmulas, plazas por cargo y cambios entre años">Excel (.xlsx)</button>
       <button class="b" id="btPrint" title="Imprimir o guardar como PDF vectorial">PDF</button>
       <select class="b" id="selPapel" title="Tamaño de hoja">
         <option value="A4 landscape">A4 apaisado</option><option value="A4 portrait">A4 vertical</option>
@@ -2147,6 +2148,7 @@ function panelPlantilla(){
     }</select></div>
     ${tabla}
     <div class="btnrow"><button class="b" id="zCsv">Padrón en CSV</button>
+      <button class="b" id="zXlsx" title="Libro de Excel: plantilla por año, resumen con fórmulas, plazas por cargo y cambios entre años">Excel (.xlsx)</button>
       <button class="b" id="zInforme"${A.length > 1 ? "" : " disabled"} title="${A.length > 1
         ? "Qué cambia entre dos años, cargo por cargo, con su justificación y la conciliación de personas"
         : "Hace falta un segundo año para comparar"}">Informe de cambios</button></div>
@@ -2158,6 +2160,7 @@ function panelPlantilla(){
   bind("#zRe", v => c.verResumen = v); bind("#zPor", v => c.resumenPor = v);
   bind("#zNiv", v => c.resumenNivel = +v);
   $("#zCsv").onclick = exportCSV;
+  $("#zXlsx").onclick = () => exportXLSX();
   $("#zInforme").onclick = () => abrirInforme();
   document.querySelectorAll("[data-anio]").forEach(b => b.onclick = () => irAnio(+b.dataset.anio));
   $("#zGestAnios").onclick = () => anioPopAbierto ? cerrarAnioPop(true) : abrirAnioPop();
@@ -3048,6 +3051,7 @@ function abrirInforme(){
       <label>Orden <select id="icOrden">${[["area","Por área"],["tipo","Por tipo de cambio"],["delta","Por Δ personas"],["cargo","Por cargo"]]
         .map(o => `<option value="${o[0]}"${INF.orden === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select></label>
       <span class="sp"></span>
+      <button class="b" id="icXlsx" title="Libro de Excel completo, abierto en la hoja de cambios de este par de años (sin los filtros: trae su propio autofiltro)">Excel (.xlsx)</button>
       <button class="b" id="icCsv" title="Tabla y conciliación en CSV para Excel (con lo que muestran los filtros)">Excel (CSV)</button>
       <button class="b" id="icPrint" title="Vista de impresión A4 apaisada: elige «Guardar como PDF» en el diálogo">Imprimir / PDF</button>
       <button class="b" id="icCopiar" title="Copiar la conciliación y la tabla para pegarlas en Word">Copiar tabla</button>
@@ -3080,6 +3084,7 @@ function abrirInforme(){
   $("#icPers").onchange = e => { INF.soloPers = e.target.checked; pintarInforme(false); };
   $("#icOrden").onchange = e => { INF.orden = e.target.value; pintarInforme(false); };
   $("#icCsv").onclick = informeCSV;
+  $("#icXlsx").onclick = () => exportXLSX(INF.y);
   $("#icPrint").onclick = imprimirInforme;
   $("#icCopiar").onclick = copiarInforme;
   pintarInforme(true);
@@ -3188,6 +3193,295 @@ function informeCSV(){
   bajar(slug().replace(/-\d{4}$/, "") + "-cambios-" + R.p + "-" + R.y + ".csv",
     new Blob(["﻿" + L.join("\r\n")], { type:"text/csv;charset=utf-8" }));
   status("Informe de cambios exportado en CSV");
+}
+
+/* ============================ EXCEL (.xlsx) ==============================
+   Libro de Excel armado aquí mismo, sin bibliotecas ni internet: un .xlsx es
+   un ZIP con archivos XML adentro. Va sin comprimir (método STORE), que Excel
+   abre igual. Cada fórmula lleva ya su valor calculado, así que el libro se ve
+   bien aunque no se recalcule, y además Excel lo recalcula entero al abrirlo.
+   Una celda es null (vacía), un número, un texto o { v, f, s }: valor,
+   fórmula (sin el =, con nombres y comas en inglés, como las guarda Excel) y
+   estilo (ver XS).
+   ======================================================================== */
+let CRC_T = null;
+function crc32(u){
+  if(!CRC_T){
+    CRC_T = new Uint32Array(256);
+    for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; }
+  }
+  let c = 0xFFFFFFFF;
+  for(let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+/* ZIP mínimo: por archivo, encabezado local y datos; luego el directorio
+   central y el cierre. El bit 0x0800 dice que los nombres van en UTF-8. */
+function zipStore(archivos){
+  const enc = new TextEncoder(), partes = [], central = [], f = new Date();
+  const hora = (f.getHours() << 11) | (f.getMinutes() << 5) | (f.getSeconds() >> 1);
+  const dia = ((f.getFullYear() - 1980) << 9) | ((f.getMonth() + 1) << 5) | f.getDate();
+  /* [desplazamiento, valor, 1 si ocupa 4 bytes] en little-endian */
+  const bloque = (largo, campos) => { const d = new DataView(new ArrayBuffer(largo));
+    campos.forEach(([o, v, b]) => b ? d.setUint32(o, v >>> 0, true) : d.setUint16(o, v, true)); return new Uint8Array(d.buffer); };
+  let off = 0;
+  archivos.forEach(([nombre, texto]) => {
+    const nm = enc.encode(nombre), dat = enc.encode(texto), crc = crc32(dat), n = dat.length;
+    partes.push(bloque(30, [[0, 0x04034b50, 1], [4, 20], [6, 0x0800], [8, 0], [10, hora], [12, dia],
+      [14, crc, 1], [18, n, 1], [22, n, 1], [26, nm.length], [28, 0]]), nm, dat);
+    central.push(bloque(46, [[0, 0x02014b50, 1], [4, 20], [6, 20], [8, 0x0800], [10, 0], [12, hora], [14, dia],
+      [16, crc, 1], [20, n, 1], [24, n, 1], [28, nm.length], [30, 0], [32, 0], [34, 0], [36, 0], [38, 0, 1], [42, off, 1]]), nm);
+    off += 30 + nm.length + n;
+  });
+  const largoC = central.reduce((a, b) => a + b.length, 0);
+  const cierre = bloque(22, [[0, 0x06054b50, 1], [4, 0], [6, 0], [8, archivos.length], [10, archivos.length],
+    [12, largoC, 1], [16, off, 1], [20, 0]]);
+  return new Blob(partes.concat(central, [cierre]), { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+/* texto para XML: sin los caracteres que XML no admite (controles, sustitutos sueltos) */
+const xmlTxt = t => String(t == null ? "" : t).replace(/\r\n?/g, "\n")
+  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const xlCol = i => { let s = ""; for(i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+/* estilos: título, subtítulo/nota, encabezado, entero, total (rótulo, entero, con signo),
+   texto con ajuste, con signo, negrita, versiones alineadas arriba y verificación */
+const XS = { tit:1, sub:2, enc:3, ent:4, totR:5, totN:6, aj:7, sig:8, totS:9, neg:10, entA:11, sigA:12, txtA:13, ok:14 };
+const XL_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+  XL_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+function estilosXLSX(){
+  const fuente = (x, sz, col) => `<font>${x}<sz val="${sz || 11}"/>${col ? `<color rgb="FF${col}"/>` : ""}<name val="Calibri"/><family val="2"/></font>`;
+  const al = { aj:'<alignment vertical="top" wrapText="1"/>', arr:'<alignment vertical="top"/>',
+    enc:'<alignment vertical="center" wrapText="1"/>', cen:'<alignment horizontal="center"/>' };
+  /* [formato, fuente, relleno, borde, alineación], en el orden de XS */
+  const XF = [[0,0,0,0], [0,2,0,0], [0,3,0,0], [0,4,2,0,"enc"], [3,0,0,0], [0,1,0,1], [3,1,0,1], [0,0,0,0,"aj"],
+    [164,0,0,0], [164,1,0,1], [0,1,0,0], [3,0,0,0,"arr"], [164,0,0,0,"arr"], [0,0,0,0,"arr"], [0,1,0,0,"cen"]];
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="${XL_NS}">`
+    + `<numFmts count="1"><numFmt numFmtId="164" formatCode="+#,##0;-#,##0;0"/></numFmts>`
+    + `<fonts count="5">${fuente("")}${fuente("<b/>")}${fuente("<b/>", 14, "1F2937")}${fuente("<i/>", 10, "595959")}${fuente("<b/>", 11, "FFFFFF")}</fonts>`
+    + `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>`
+    + `<fill><patternFill patternType="solid"><fgColor rgb="FF334155"/><bgColor indexed="64"/></patternFill></fill></fills>`
+    + `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>`
+    + `<border><left/><right/><top style="thin"><color rgb="FF334155"/></top><bottom/><diagonal/></border></borders>`
+    + `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+    + `<cellXfs count="${XF.length}">` + XF.map(([n, f, r, b, a]) => `<xf numFmtId="${n}" fontId="${f}" fillId="${r}" borderId="${b}" xfId="0"`
+      + (n ? ' applyNumberFormat="1"' : "") + (f ? ' applyFont="1"' : "") + (r ? ' applyFill="1"' : "") + (b ? ' applyBorder="1"' : "")
+      + (a ? ` applyAlignment="1">${al[a]}</xf>` : "/>")).join("") + `</cellXfs>`
+    + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+}
+/* h = { nombre, filas[[celda]], anchos[], congelar (filas fijas arriba), filtro "A4:K70" } */
+function hojaXLSX(h, activa){
+  const celda = (c, ref) => {
+    if(c == null || c === "") return "";
+    const o = typeof c === "object" ? c : { v:c }, s = o.s ? ` s="${o.s}"` : "", v = o.v;
+    if(o.f != null){
+      const t = typeof v === "boolean" ? ' t="b"' : typeof v === "string" ? ' t="str"' : "";
+      const val = typeof v === "boolean" ? (v ? "1" : "0") : typeof v === "number" ? (isFinite(v) ? String(v) : "") : xmlTxt(v);
+      return `<c r="${ref}"${s}${t}><f>${xmlTxt(o.f)}</f>${val === "" ? "" : `<v>${val}</v>`}</c>`;
+    }
+    if(typeof v === "number" && isFinite(v)) return `<c r="${ref}"${s}><v>${v}</v></c>`;
+    if(v == null || v === "" || typeof v === "number") return s ? `<c r="${ref}"${s}/>` : "";
+    return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlTxt(String(v).slice(0, 32000))}</t></is></c>`;
+  };
+  const filas = h.filas.map((fila, i) => { const cs = (fila || []).map((c, k) => celda(c, xlCol(k) + (i + 1))).join("");
+    return cs ? `<row r="${i + 1}">${cs}</row>` : ""; }).join("");
+  const z = h.congelar, a1 = "A" + (z + 1);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${XL_NS}" xmlns:r="${XL_R}">`
+    + `<sheetViews><sheetView${activa ? ' tabSelected="1"' : ""} workbookViewId="0">`
+    + (z ? `<pane ySplit="${z}" topLeftCell="${a1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${a1}" sqref="${a1}"/>` : "")
+    + `</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`
+    + (h.anchos ? `<cols>${h.anchos.map((w, k) => `<col min="${k + 1}" max="${k + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "")
+    + `<sheetData>${filas}</sheetData>` + (h.filtro ? `<autoFilter ref="${h.filtro}"/>` : "")
+    + `<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape"/></worksheet>`;
+}
+/* el paquete: tipos de contenido, relaciones, propiedades, libro, estilos y hojas */
+function libroXLSX(hojas, activa, titulo){
+  const usados = {};
+  hojas.forEach(h => {          /* nombre de hoja: hasta 31 caracteres, sin [ ] : * ? / \ y sin repetirse */
+    let s = String(h.nombre).replace(/[\[\]:*?\/\\]/g, "-").replace(/^'+|'+$/g, "").slice(0, 31) || "Hoja", b = s, k = 2;
+    while(usados[s.toLowerCase()]){ const x = " (" + (k++) + ")"; s = b.slice(0, 31 - x.length) + x; }
+    usados[s.toLowerCase()] = 1; h.nombre = s;
+  });
+  const cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', ahora = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const ct = "application/vnd.openxmlformats-officedocument.", rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/",
+    pk = "http://schemas.openxmlformats.org/package/2006/relationships";
+  const nombres = hojas.map((h, i) => h.filtro ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">`
+    + xmlTxt("'" + h.nombre.replace(/'/g, "''") + "'!" + h.filtro.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2")) + `</definedName>` : "").join("");
+  const P = [
+    ["[Content_Types].xml", cab + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`
+      + `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`
+      + `<Override PartName="/xl/workbook.xml" ContentType="${ct}spreadsheetml.sheet.main+xml"/>`
+      + hojas.map((h, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${ct}spreadsheetml.worksheet+xml"/>`).join("")
+      + `<Override PartName="/xl/styles.xml" ContentType="${ct}spreadsheetml.styles+xml"/>`
+      + `<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>`
+      + `<Override PartName="/docProps/app.xml" ContentType="${ct}extended-properties+xml"/></Types>`],
+    ["_rels/.rels", cab + `<Relationships xmlns="${pk}"><Relationship Id="rId1" Type="${rel}officeDocument" Target="xl/workbook.xml"/>`
+      + `<Relationship Id="rId2" Type="${pk}/metadata/core-properties" Target="docProps/core.xml"/>`
+      + `<Relationship Id="rId3" Type="${rel}extended-properties" Target="docProps/app.xml"/></Relationships>`],
+    ["docProps/core.xml", cab + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"`
+      + ` xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
+      + `<dc:title>${xmlTxt(titulo)}</dc:title><dc:creator>Organigrama Studio</dc:creator>`
+      + `<dcterms:created xsi:type="dcterms:W3CDTF">${ahora}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${ahora}</dcterms:modified></cp:coreProperties>`],
+    ["docProps/app.xml", cab + `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Organigrama Studio</Application></Properties>`],
+    ["xl/workbook.xml", cab + `<workbook xmlns="${XL_NS}" xmlns:r="${XL_R}"><bookViews><workbookView activeTab="${activa}"/></bookViews><sheets>`
+      + hojas.map((h, i) => `<sheet name="${xmlTxt(h.nombre)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") + `</sheets>`
+      + (nombres ? `<definedNames>${nombres}</definedNames>` : "") + `<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ["xl/_rels/workbook.xml.rels", cab + `<Relationships xmlns="${pk}">`
+      + hojas.map((h, i) => `<Relationship Id="rId${i + 1}" Type="${rel}worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")
+      + `<Relationship Id="rId${hojas.length + 1}" Type="${rel}styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", estilosXLSX()]
+  ].concat(hojas.map((h, i) => ["xl/worksheets/sheet" + (i + 1) + ".xml", hojaXLSX(h, i === activa)]));
+  return zipStore(P);
+}
+/* El contenido del libro. Plantilla: una fila por unidad que existe en algún
+   año del plan y una columna de personas por año. Resumen: SUMIFS sobre la
+   Plantilla. Por cargo: valores por nombre de cargo y año. Y una hoja de
+   cambios por cada par de años seguidos, con la conciliación en fórmulas.
+   Se cuenta con las mismas reglas del dibujo: los totales por año son los de
+   totalGeneral() y la conciliación es la de datosInforme(). */
+function armarLibro(){
+  const A = aniosOrd(), y = anioAct(), m = S.meta, varios = A.length > 1;
+  const rot = a => varios ? " (" + ROT_ANIO[tipoAnio(a)].toLowerCase() + ")" : "";
+  const loc = (a, b) => a.localeCompare(b, "es", { sensitivity:"base" });
+  const sub = [m.subtitulo, m.unidad ? "Unidad responsable: " + m.unidad : "", m.fecha ? "Fecha de actualización: " + fechaLarga(m.fecha) : "",
+    "Exportado el " + fechaLarga(hoy())].filter(Boolean).join(" · ");
+  const cab = desc => [[{ v:m.titulo || "Organigrama", s:XS.tit }], [{ v:sub, s:XS.sub }], [{ v:desc, s:XS.sub }]];
+  const enc = L => L.map(v => ({ v, s:XS.enc }));
+  /* manda el año que se ve; la unidad que ahí no existe va con su último año */
+  const ref = {};
+  Object.keys(S.nodes).forEach(id => { const en = A.filter(a => visibleEn(id, a));
+    if(en.length) ref[id] = en.indexOf(y) >= 0 ? y : en[en.length - 1]; });
+  const nomR = id => tituloEn(S.nodes[id], id in ref ? ref[id] : y) || "(sin nombre)";
+  /* orden del árbol: cada unidad cuelga de su jefe en ese mismo año */
+  const hijos = {}, orden = [], prof = {};
+  Object.keys(ref).forEach(id => { const p = padreEn(id, ref[id]);
+    if(p != null && p !== id) (hijos[p] || (hijos[p] = [])).push(S.nodes[id]); });
+  Object.keys(hijos).forEach(p => hijos[p].sort((a, b) => (a.ord - b.ord) || a.id.localeCompare(b.id)));
+  const walk = (id, d) => { if(prof[id] != null || !(id in ref)) return;
+    prof[id] = d; orden.push(id); (hijos[id] || []).forEach(k => walk(k.id, d + 1)); };
+  walk(S.root, 0);
+  Object.keys(ref).forEach(id => walk(id, 0));          /* lo que no cuelga del órgano máximo (un ciclo de jefes) */
+  /* ---- Plantilla ---- */
+  const c0 = 8, fin = 4 + Math.max(orden.length, 1);   /* personas desde la columna I; datos en las filas 5..fin */
+  const rango = i => `'Plantilla'!$${xlCol(c0 + i)}$5:$${xlCol(c0 + i)}$${fin}`;
+  const AR = {};
+  const filasP = orden.map(id => {
+    const n = S.nodes[id], ar = areaEn(id, ref[id]), pj = ref[id] === y ? padreEn(id, y) : null;
+    AR[id] = ar ? nomR(ar.id) : "—";
+    return [prof[id] + 1, AR[id], nomR(id), (TIPOS[n.tipo] || { nom:n.tipo }).nom,
+      ref[id] !== y ? "(no existe en " + y + ")" : pj && pj !== id ? tituloEn(S.nodes[pj], y) || "(sin nombre)" : "—",
+      (n.categoria || "").trim(), n.desde != null && n.desde !== "" ? +n.desde : A[0], n.hasta != null && n.hasta !== "" ? +n.hasta : null]
+      .concat(A.map(a => ({ v:visibleEn(id, a) ? plazasEn(n, a) : null, s:XS.ent })), [n.titular || ""]);
+  });
+  const sumas = A.map((a, i) => filasP.reduce((t, f) => t + (f[c0 + i].v || 0), 0));
+  const totP = [{ v:"Total (filas visibles)", s:XS.totR }].concat(Array(c0 - 1).fill({ v:null, s:XS.totR }),
+    A.map((a, i) => ({ f:`SUBTOTAL(109,${xlCol(c0 + i)}5:${xlCol(c0 + i)}${fin})`, v:sumas[i], s:XS.totN })), [{ v:null, s:XS.totR }]);
+  const hPlant = { nombre:"Plantilla", congelar:4, filtro:`A4:${xlCol(c0 + A.length)}${fin}`,
+    anchos:[7, 24, 34, 20, 30, 18, 9, 9].concat(A.map(() => 13), [28]),
+    filas:cab(`Una fila por unidad que existe en algún año del plan (${orden.length}). Nombre y «Depende de» de ${y}; la que no existe en ${y} lleva el nombre de su último año. `
+      + "Personas en blanco: la unidad no existe ese año o no tiene el dato. El total respeta los filtros.")
+      .concat([enc(["Nivel", "Área", "Unidad", "Tipo", "Depende de (" + y + ")", "Categoría de cargo", "Existe desde", "Existe hasta"]
+        .concat(A.map(a => "Personas " + a + rot(a)), ["Titular"]))], filasP.length ? filasP : [[]], [totP]) };
+  /* ---- Resumen: SUMIFS sobre la Plantilla (Excel compara sin mayúsculas: se agrupa igual) ---- */
+  const grupos = col => { const G = [], ix = {};
+    filasP.forEach(f => { const k = f[col].toLowerCase();
+      let g = ix[k]; if(!g){ g = ix[k] = { lbl:f[col], s:A.map(() => 0) }; G.push(g); }
+      A.forEach((a, i) => { g.s[i] += f[c0 + i].v || 0; }); });
+    return G; };
+  /* criterio "=texto": exacto aunque empiece con < > =; los comodines * ? ~ se escapan; "=" solo = celda vacía */
+  const crit = (lbl, celda) => lbl === "" ? '"="' : /[*?~]/.test(lbl)
+    ? '"=' + lbl.replace(/[*?~]/g, "~$&").replace(/"/g, '""') + '"' : '"="&' + celda;
+  const tablaRes = (titulo, G, col, vacio, fila0) => {
+    const T = [enc([titulo].concat(A.map(a => "Personas " + a + rot(a))))], cr = `'Plantilla'!$${xlCol(col)}$5:$${xlCol(col)}$${fin}`;
+    G.forEach((g, j) => T.push([g.lbl === "" ? vacio : g.lbl].concat(A.map((a, i) =>
+      ({ f:`SUMIFS(${rango(i)},${cr},${crit(g.lbl, "$A" + (fila0 + 1 + j))})`, v:g.s[i], s:XS.ent })))));
+    T.push([{ v:"Total", s:XS.totR }].concat(A.map((a, i) => ({ f:G.length ? `SUM(${xlCol(i + 1)}${fila0 + 1}:${xlCol(i + 1)}${fila0 + G.length})` : "0",
+      v:G.reduce((t, g) => t + g.s[i], 0), s:XS.totN }))));
+    return T;
+  };
+  const GA = grupos(1), GC = grupos(5).sort((a, b) => ((a.lbl === "") - (b.lbl === "")) || loc(a.lbl, b.lbl));
+  const res = cab("Personas por área y por categoría de cargo, con fórmulas sobre la hoja Plantilla: si cambias un número allí, esto se actualiza. "
+    + "El área es el área de color que contiene a la unidad o, sin color, la unidad de primer nivel de la que depende.");
+  res.push(...tablaRes("Área", GA, 1, "(sin área)", res.length + 1), []);
+  res.push(...tablaRes("Categoría de cargo", GC, 5, "(sin categoría)", res.length + 1), []);
+  res.push([{ v:"Control: total de la hoja Plantilla, sin filtros", s:XS.sub }].concat(A.map((a, i) => ({ f:`SUM(${rango(i)})`, v:sumas[i], s:XS.ent }))));
+  const hRes = { nombre:"Resumen", congelar:4, anchos:[40].concat(A.map(() => 14)), filas:res };
+  /* ---- Por cargo: valores (cada año con su nombre; la Plantilla guarda uno solo) ---- */
+  const norm = t => normTxt(t).replace(/\s+/g, " ").trim();
+  const ordA = {}; GA.forEach((g, i) => { ordA[g.lbl.toLowerCase()] = i; });
+  const PC = [], ixc = {};
+  orden.forEach(id => { const n = S.nodes[id];
+    A.forEach((a, i) => {
+      if(!visibleEn(id, a)) return;
+      const t = tituloEn(n, a) || "(sin nombre)", k = norm(t) || "(sin nombre)", pri = a === y ? 1e6 : a;
+      let g = ixc[k]; if(!g){ g = ixc[k] = { t, pri, areas:[], p:A.map(() => null), u:A.map(() => 0) }; PC.push(g); }
+      if(pri > g.pri){ g.t = t; g.pri = pri; }        /* el nombre del año que se ve; si no, el del último año */
+      if(g.areas.indexOf(AR[id]) < 0) g.areas.push(AR[id]);
+      g.u[i]++;
+      const v = plazasEn(n, a);
+      if(v !== null) g.p[i] = (g.p[i] || 0) + v;
+    }); });
+  const oa = g => Math.min.apply(null, g.areas.map(x => x.toLowerCase() in ordA ? ordA[x.toLowerCase()] : 1e9));
+  PC.sort((a, b) => (oa(a) - oa(b)) || loc(a.t, b.t));
+  const finC = 4 + Math.max(PC.length, 1), nC = 2 * A.length;
+  const filasC = PC.map(g => [g.areas.length === 1 ? g.areas[0] : "Varias: " + g.areas.join(", "), g.t]
+    .concat(g.p.map(v => ({ v, s:XS.ent })), g.u.map(v => ({ v:v || null, s:XS.ent }))));
+  const hCargo = { nombre:"Por cargo", congelar:4, filtro:`A4:${xlCol(1 + nC)}${finC}`,
+    anchos:[30, 34].concat(A.map(() => 13), A.map(() => 12)),
+    filas:cab("Personas y unidades por nombre de cargo (mismo nombre sin importar tildes ni mayúsculas), con el nombre que tiene en cada año: "
+      + "un cargo renombrado cuenta con su nombre de cada año. Son valores, no fórmulas.")
+      .concat([enc(["Área", "Cargo"].concat(A.map(a => "Personas " + a + rot(a)), A.map(a => "Unidades " + a)))], filasC.length ? filasC : [[]],
+        [[{ v:"Total (filas visibles)", s:XS.totR }, { v:null, s:XS.totR }].concat(Array.from({ length:nC }, (x, i) => ({
+          f:`SUBTOTAL(109,${xlCol(2 + i)}5:${xlCol(2 + i)}${finC})`,
+          v:i < A.length ? sumas[i] : PC.reduce((t, g) => t + g.u[i - A.length], 0), s:XS.totN })))]) };
+  /* ---- Cambios P→Y: las filas del informe y la conciliación en fórmulas ---- */
+  const mov = f => { const t = f.C.map(c => c.t), d = f.C.find(c => c.t === "dato");
+    return t.indexOf("alta") >= 0 ? "Alta" : t.indexOf("baja") >= 0 ? "Baja" : t.indexOf("mas") >= 0 ? "Ampliación"
+      : t.indexOf("menos") >= 0 ? "Reducción" : d ? (d.d === "sin dato" ? "Pierde el dato" : "Gana el dato") : "Sin efecto"; };
+  const hojasC = A.slice(1).map(a => {
+    const p = anioPrev(a), D = datosInforme(p, a), R = D.R;
+    const F = D.F.slice().sort((u, v) => loc(u.area, v.area) || loc(u.cargo, v.cargo));
+    const finF = 4 + Math.max(F.length, 1), G = `$G$5:$G$${finF}`, H = `$H$5:$H$${finF}`;
+    const filas = cab(`Cambios de ${p}${rot(p)} a ${a}${rot(a)}, una fila por cargo. La conciliación de abajo usa fórmulas sobre esta tabla y la hoja Plantilla.`)
+      .concat([enc(["Cargo", "Área", "Tipo de cambio", "Antes (" + p + ")", "Después (" + a + ")", "Δ personas",
+        "Movimiento en la conciliación", "Aporte al total", "Justificación"])]);
+    F.forEach(f => filas.push([{ v:f.cargo, s:XS.txtA }, { v:f.area, s:XS.txtA }, { v:f.C.map(c => TCAMBIO[c.t]).join("\n"), s:XS.aj },
+      { v:f.C.map(c => c.a).join("\n"), s:XS.aj }, { v:f.C.map(c => c.d).join("\n"), s:XS.aj },
+      f.delta === null ? { v:"sin dato", s:XS.txtA } : { v:f.delta, s:XS.sigA }, { v:mov(f), s:XS.txtA },
+      { v:f.aporte, s:XS.sigA }, { v:f.just, s:XS.aj }]));
+    if(!F.length) filas.push([{ v:"No hay cambios entre " + p + " y " + a + ".", s:XS.sub }]);
+    filas.push([], [{ v:"Conciliación de personas " + p + " → " + a, s:XS.neg }], enc(["Concepto", "Cargos", "Personas", "Nota"]));
+    const r1 = filas.length + 1, sd = k => k ? k + " sin dato de personas (no suman)" : "";
+    filas.push([{ v:"Total de personas en " + p, s:XS.neg }, null, { f:`SUM(${rango(A.indexOf(p))})`, v:R.tp, s:XS.ent }, { v:"según la hoja Plantilla", s:XS.sub }]);
+    [["Altas: cargos nuevos", "Alta", R.altas, R.altasP, sd(R.altasSD)],
+     ["Bajas: cargos que dejan de existir", "Baja", R.bajas, -R.bajasP, sd(R.bajasSD)],
+     ["Ampliación de cargos que siguen", "Ampliación", R.amp, R.ampP, ""],
+     ["Reducción de cargos que siguen", "Reducción", R.red, -R.redP, ""],
+     ["Cargos que pasan a tener el dato", "Gana el dato", R.ganan, R.gananP, "en " + p + " estaban sin dato"],
+     ["Cargos que quedan sin dato", "Pierde el dato", R.pierden, -R.pierdenP, "en " + a + " están sin dato"]]
+      .forEach(([k, t, c, v, nota]) => filas.push([k, { f:`COUNTIFS(${G},"${t}")`, v:c, s:XS.ent },
+        { f:`SUMIFS(${H},${G},"${t}")`, v, s:XS.sig }, { v:nota, s:XS.sub }]));
+    const rT = filas.length + 1;
+    filas.push([{ v:"Total de personas en " + a + " (calculado)", s:XS.totR }, { v:null, s:XS.totR },
+      { f:`SUM(C${r1}:C${rT - 1})`, v:R.calc, s:XS.totN }, { v:null, s:XS.totR }]);
+    filas.push(["Total de personas en " + a + " según la hoja Plantilla", null, { f:`SUM(${rango(A.indexOf(a))})`, v:R.ty, s:XS.ent }]);
+    filas.push([{ v:"¿Cuadra?", s:XS.neg }, null, { f:`C${rT}=C${rT + 1}`, v:R.cuadra, s:XS.ok },
+      { v:"VERDADERO: cuadra con la Plantilla. FALSO: la Plantilla cambió o el informe no cierra.", s:XS.sub }]);
+    notasRecon(R).forEach(t => filas.push([{ v:t, s:XS.sub }]));
+    return { nombre:"Cambios " + p + "→" + a, anio:a, congelar:4, filtro:`A4:I${finF}`,
+      anchos:[34, 24, 18, 30, 30, 11, 18, 11, 60], filas };
+  });
+  return [hPlant, hRes, hCargo].concat(hojasC);
+}
+/* Botón Excel (.xlsx). Desde el informe de cambios (parY) es el mismo libro,
+   abierto en la hoja de ese par de años y con su nombre. */
+function exportXLSX(parY){
+  let H;
+  try { H = conIndice(armarLibro); }
+  catch(e){ avisar("No se pudo armar el libro de Excel: " + (e && e.message ? e.message : e), "w"); return; }
+  const act = parY ? Math.max(0, H.findIndex(h => h.anio === parY)) : 0;
+  bajar(parY ? slug().replace(/-\d{4}$/, "") + "-cambios-" + anioPrev(parY) + "-" + parY + ".xlsx" : slug() + "-" + hoy() + ".xlsx",
+    libroXLSX(H, act, S.meta.titulo || "Organigrama"));
+  const nc = H.length - 3;
+  status("Excel exportado: Plantilla, Resumen, Por cargo" + (nc ? " y " + nc + (nc === 1 ? " hoja" : " hojas") + " de cambios" : ""));
 }
 
 /* ========================= BUSCAR Y PLEGAR RAMAS ========================= */
@@ -4910,6 +5204,7 @@ function init(){
   $("#btCopia").onclick = guardarJSON;
   $("#btSvg").onclick = exportSVG;
   $("#btCsv").onclick = exportCSV;
+  $("#btXlsx").onclick = () => exportXLSX();
   $("#selAnio").onchange = e => irAnio(+e.target.value);
   $("#btAnioMas").onclick = agregarAnio;
   $("#btArchivo").onclick = abrirArchivoModal;

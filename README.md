@@ -52,6 +52,8 @@ consigna el número de plazas de cada unidad.
   como "Fuera de ese nivel", y la última fila es el total de personas.
 - **Padrón en CSV** (botón CSV de la barra o del panel): nivel, unidad, tipo, de quién depende,
   categoría, personas, total del área y titular. Con BOM y separador `;`, abre directo en Excel.
+- **Excel (.xlsx)** (botón de la barra o del panel): libro con la plantilla por año, un resumen con
+  fórmulas, las plazas por cargo y los cambios entre años. Ver *Excel (.xlsx)* más abajo.
 - El auditor avisa si hay unidades sin el dato y si el cajetín todavía declara contenido "integral"
   cuando ya estás consignando plazas.
 
@@ -181,9 +183,33 @@ solo año el botón está apagado y dice que hace falta otro.
   dicen aparte (altas o bajas sin dato, y cargos sin dato en los dos años) para que nada se pierda.
 - Filtros por área y por tipo, interruptor *Solo cambios con personas* y orden por área, tipo,
   Δ personas o cargo.
-- Salidas: **Excel (CSV)** con BOM y `;`, la conciliación y la justificación; **Imprimir / PDF** en A4
+- Salidas: **Excel (.xlsx)**, el libro completo abierto en la hoja de cambios de ese par de años (ver
+  *Excel (.xlsx)*); **Excel (CSV)** con BOM y `;`, la conciliación y la justificación; **Imprimir / PDF** en A4
   apaisado con título, par de años rotulados VIGENTE / PROPUESTA, fecha y unidad responsable; y
-  **Copiar tabla** para pegar en Word. Las tres respetan los filtros que estén puestos (y lo dicen).
+  **Copiar tabla** para pegar en Word. CSV, impresión y copia respetan los filtros que estén puestos (y lo dicen); el .xlsx sale completo y trae su propio autofiltro.
+
+## Excel (.xlsx): plantilla por año con fórmulas
+
+Botón **Excel (.xlsx)** en la barra (junto a CSV), en la pestaña *Plantilla y años* y en el informe de
+cambios. Es un `.xlsx` de verdad armado dentro del mismo HTML: sin internet ni bibliotecas. Se llama
+`titulo-año-AAAA-MM-DD.xlsx`; desde el informe, `titulo-cambios-2026-2027.xlsx`, y abre en esa hoja.
+Cada hoja lleva arriba el título, el subtítulo, la unidad responsable y las fechas, y debajo qué
+contiene; el encabezado de la tabla (fila 4) queda fijo al desplazarse y tiene autofiltro.
+
+| Hoja | Qué trae |
+|---|---|
+| **Plantilla** | una fila por unidad que existe en algún año del plan, en el orden del árbol: nivel, área, unidad, tipo, de quién depende, categoría, existe desde / hasta, **una columna de personas por año** y titular. Nombre y jefe son los del año que ves; la unidad que no existe ese año lleva el nombre de su último año. Personas en blanco (no 0) cuando la unidad no existe ese año o no tiene el dato. Total con `SUBTOTALES(109; …)`: suma solo lo que deja ver el filtro, y sin filtro es el total del organigrama de cada año. |
+| **Resumen** | personas por área y por categoría de cargo en cada año, con `SUMAR.SI.CONJUNTO` sobre la Plantilla: si corriges un número allí, el resumen se actualiza. Abajo, una fila de control con el total de la Plantilla sin filtros. |
+| **Por cargo** | personas y unidades por nombre de cargo y año (el mismo nombre sin importar tildes ni mayúsculas), ordenado por área y cargo. Son valores, no fórmulas: un cargo renombrado cuenta con el nombre que tiene en cada año, y la Plantilla guarda uno solo. |
+| **Cambios 2026→2027** | una por cada par de años seguidos: las filas del informe de cambios, más *Movimiento en la conciliación* y *Aporte al total*, y la conciliación en fórmulas: total del año anterior (de la Plantilla) + altas − bajas + ampliación − reducción ± dato = total calculado (`CONTAR.SI.CONJUNTO` y `SUMAR.SI.CONJUNTO` sobre la tabla), contra el total de la Plantilla, con una celda **¿Cuadra?** que da VERDADERO. |
+
+- El área es la del informe de cambios: el área de color que contiene a la unidad o, sin color, la
+  unidad de primer nivel de la que depende.
+- Cada fórmula viene con su valor ya calculado, así que se ve bien aun en un visor que no calcula; Excel
+  recalcula todo al abrir. En Excel en inglés las fórmulas se leen `SUBTOTAL`, `SUMIFS` y `COUNTIFS`.
+- Si editas la Plantilla, el Resumen se actualiza solo; la hoja de cambios no (es la foto del informe) y
+  su **¿Cuadra?** pasa a FALSO para avisar que la plantilla ya no es la del organigrama.
+- Sale siempre completo: no depende de las ramas plegadas ni de los filtros del informe.
 
 ## Buscar un cargo y plegar ramas
 
@@ -326,10 +352,11 @@ municipios de México). El botón **Reglas de graficación** de la pestaña Norm
 | PNG | pegar en Word, presentaciones, WhatsApp | escala 2x a 8x; el ejemplo a 3x sale en 5934×2541 px. En organigramas muy anchos la escala se baja sola: los navegadores no dibujan más de ~16.000 px por lado |
 | SVG | imprenta, seguir editando en Illustrator/Inkscape | vectorial, texto real |
 | PDF | anexo de un estatuto o manual | vía diálogo de impresión, vectorial; A4/A3/Carta, vertical o apaisado |
+| Excel (.xlsx) | plantilla y presupuesto en Excel | Plantilla con una columna de personas por año, Resumen con fórmulas, Por cargo y Cambios por par de años |
 | CSV | padrón de plazas en Excel | nivel, banda, área, unidad, jefe, categoría, vigencia y **una columna de personas por año** |
 | Diapositiva 16:9 | presentaciones al directorio | PNG 1920×1080 o 3840×2160, o SVG; banda de título; total o un área |
 | Área | organigrama específico | PNG, SVG, PDF o 16:9 de una unidad y sus dependencias, con su propio cajetín |
-| Informe de cambios | justificar el crecimiento | CSV, impresión A4 apaisada o copia para Word |
+| Informe de cambios | justificar el crecimiento | Excel (.xlsx), CSV, impresión A4 apaisada o copia para Word |
 | .org.json | archivo de trabajo | estructura completa, se vuelve a abrir y editar |
 
 Para el PDF: botón **PDF** y en el diálogo del navegador elegir "Guardar como PDF".
