@@ -19,8 +19,7 @@ en **PNG hasta 8x, SVG vectorial y PDF**.
    poco usados (banda, escalonado, colores, funciones) están bajo **Avanzado**.
    El panel tiene cuatro pestañas: *Unidad*, *Organigrama* (cajetín, presentación y colores),
    *Plantilla y años* y *Normativa*.
-   El trazado se reacomoda solo: El trazado se reacomoda solo:
-   nunca hay que mover cajas ni alinear líneas.
+   El trazado se reacomoda solo: nunca hay que mover cajas ni alinear líneas.
    Si vas a levantar la plantilla, llena también **N.º de personas** y, si quieres el resumen
    agrupado, **Categoría de cargo** (Directivo, Administrativo, Operativo, Técnico, Médico… la que uses).
 4. Para cambiar de jefe: **arrastra una caja sobre otra**, o usa "Depende de" en el panel.
@@ -198,7 +197,7 @@ contiene; el encabezado de la tabla (fila 4) queda fijo al desplazarse y tiene a
 
 | Hoja | Qué trae |
 |---|---|
-| **Plantilla** | una fila por unidad que existe en algún año del plan, en el orden del árbol: nivel, área, unidad, tipo, de quién depende, categoría, existe desde / hasta, **una columna de personas por año** y titular. Nombre y jefe son los del año que ves; la unidad que no existe ese año lleva el nombre de su último año. Personas en blanco (no 0) cuando la unidad no existe ese año o no tiene el dato. Total con `SUBTOTALES(109; …)`: suma solo lo que deja ver el filtro, y sin filtro es el total del organigrama de cada año. |
+| **Plantilla** | una fila por unidad que existe en algún año del plan, en el orden del árbol: nivel, área, unidad, tipo, de quién depende, categoría, existe desde / hasta, **una columna de personas por año**, titular y la nota del año que ves. Nombre y jefe son los del año que ves; la unidad que no existe ese año lleva el nombre de su último año. Personas en blanco (no 0) cuando la unidad no existe ese año o no tiene el dato. Total con `SUBTOTALES(109; …)`: suma solo lo que deja ver el filtro, y sin filtro es el total del organigrama de cada año. |
 | **Resumen** | personas por área y por categoría de cargo en cada año, con `SUMAR.SI.CONJUNTO` sobre la Plantilla: si corriges un número allí, el resumen se actualiza. Abajo, una fila de control con el total de la Plantilla sin filtros. |
 | **Por cargo** | personas y unidades por nombre de cargo y año (el mismo nombre sin importar tildes ni mayúsculas), ordenado por área y cargo. Son valores, no fórmulas: un cargo renombrado cuenta con el nombre que tiene en cada año, y la Plantilla guarda uno solo. |
 | **Cambios 2026→2027** | una por cada par de años seguidos: las filas del informe de cambios, más *Movimiento en la conciliación* y *Aporte al total*, y la conciliación en fórmulas: total del año anterior (de la Plantilla) + altas − bajas + ampliación − reducción ± dato = total calculado (`CONTAR.SI.CONJUNTO` y `SUMAR.SI.CONJUNTO` sobre la tabla), contra el total de la Plantilla, con una celda **¿Cuadra?** que da VERDADERO. |
@@ -210,6 +209,36 @@ contiene; el encabezado de la tabla (fila 4) queda fijo al desplazarse y tiene a
 - Si editas la Plantilla, el Resumen se actualiza solo; la hoja de cambios no (es la foto del informe) y
   su **¿Cuadra?** pasa a FALSO para avisar que la plantilla ya no es la del organigrama.
 - Sale siempre completo: no depende de las ramas plegadas ni de los filtros del informe.
+
+## Notas: aclaraciones en un globo
+
+Para aclarar algo de un cargo sin cambiar el organigrama ("plaza compartida con Formativas",
+"se fusiona con Logística en 2028"): una nota corta que se dibuja como **globo de historieta**
+junto a la caja, con una colita que apunta a ella. Sale en pantalla y en todo lo exportado.
+
+- **Cómo se pone**: pestaña *Unidad*, campo **Nota (aclaración)** (hasta 280 caracteres; `Enter`
+  hace otra línea). Doble clic sobre un globo lleva a ese campo; un clic elige su unidad. Al pasar
+  el cursor sobre la caja, la nota también aparece en el recuadro de ayuda.
+- **Es por año, con arrastre**, como el nombre del cargo: la que escribes en 2026 se ve desde 2026 en
+  adelante. Bajo el campo se lee *Viene de 2026* cuando la nota se arrastra, y en qué años se ve. Si
+  la cambias en 2027, rige desde 2027 y 2026 conserva la suya; si la borras en 2027, deja de verse
+  desde 2027.
+- **Solo en 2027**: la nota no pasa al año siguiente (en uno heredado dice *Termina en 2027*). En un
+  año histórico la nota se queda en ese año, igual que todo lo que cambias ahí.
+- **Posición del globo**: *Automática* prueba alrededor de la caja (arriba a la derecha, derecha,
+  arriba, abajo a la derecha, izquierda…) y se queda con el primer lugar que no tapa otra caja, otro
+  globo, el cajetín, la simbología ni el cuadro resumen; si no hay ninguno libre, el que menos tapa.
+  También se puede fijar una de las ocho direcciones. El globo **nunca mueve las cajas**: el área del
+  dibujo crece para que nada se corte en el PNG, el SVG, el PDF, el área exportada o la diapositiva 16:9.
+- **Mostrar notas** (pestaña *Organigrama*, Presentación) apaga todos los globos, en pantalla y en
+  lo exportado. Los archivos de antes se abren con las notas a la vista.
+- En una **rama plegada** los globos de las cajas ocultas no se ven en pantalla; lo exportado sale
+  completo, con todos.
+- En **Excel (.xlsx)** la hoja Plantilla trae al final la columna *Nota (año)* con la nota que rige
+  en el año que ves. El padrón en CSV no cambia.
+- *Duplicar* no copia la nota (aclara ese cargo, no la copia); *Partir de un año* conserva la nota
+  que rige ese año; quitar el primer año deja la nota que regía en el siguiente; un año anterior que
+  se agrega arranca sin notas.
 
 ## Buscar un cargo y plegar ramas
 
@@ -369,7 +398,7 @@ Para el PDF: botón **PDF** y en el diálogo del navegador elegir "Guardar como 
   cfg{... verBandas, bandas[], pasoDesnivel, anios[], anio, verCrecimiento, colNuevoBorde},
   nodes{ id:{id,parent,tipo,titulo,titular,funciones[],lado,ord,color,areaColor,
              personas,categoria,desnivel,nivelVisual,desde,hasta,plazasAnio{},parentAnio{},
-             tituloAnio{}, justifAnio{}} },
+             tituloAnio{}, justifAnio{}, notaAnio{}, notaPos} },
   rel[{a,b,tipo}], view{x,y,z} }
 ```
 
@@ -378,6 +407,12 @@ informe de cambios: `{ "2027": "texto" }`, con el año al que se llega. Al abrir
 solo textos no vacíos con clave de año, hasta 2.000 caracteres. Quitar un año borra sus
 justificaciones (si se quita el primero, también las del nuevo año base, que ya no tiene con qué
 compararse) y *Partir de un año* arranca sin ellas. Las ramas plegadas no se guardan.
+
+`notaAnio` y `notaPos` también son opcionales y solo aparecen en las unidades con nota.
+`notaAnio` es `{ "2026": "texto", "2028": "" }`: cada clave es el año desde el que rige ese texto, y
+un texto vacío termina la nota del año anterior. Al abrir un archivo se aceptan solo textos con clave
+de año, hasta 280 caracteres. `notaPos` es la posición del globo (`n`, `ne`, `e`, `se`, `s`, `so`,
+`o`, `no`); sin ella, automática. En `cfg`, `verNotas:false` oculta los globos; sin la clave se ven.
 
 ## Dónde se guarda tu trabajo
 

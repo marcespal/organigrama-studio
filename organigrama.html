@@ -257,6 +257,7 @@ button.b.jefeBtn:hover{background:var(--accent-soft)}
 #buscaN{font-size:11px;color:var(--ink-soft);white-space:nowrap}
 #buscaN.no{color:var(--bad)}
 #world .plg{cursor:pointer}
+#world .nota{cursor:pointer}
 #world .plg:not(.on){opacity:0;transition:opacity .12s}
 #world .nd:hover .plg,#world .nd.sel .plg{opacity:1}
 #world .plg circle,#world .plg rect{fill:#ffffff;stroke:#1565c0;stroke-width:1.2}
@@ -673,6 +674,60 @@ function fijarPlazas(n, y, v){
     else n.plazasAnio[String(y)] = v;
   }
 }
+/* ============================ NOTAS EN GLOBO =============================
+   Una nota corta por unidad, para aclarar algo del cargo. Es por año, con
+   arrastre como el nombre: la que se escribe en 2026 se ve desde 2026 en
+   adelante, y un texto vacío declarado en un año posterior la termina.
+   n.notaAnio = { "2026": "texto", "2028": "" }. La posición del globo
+   (n.notaPos) es de la unidad, no del año; sin ella el globo va donde no tape.
+   ======================================================================== */
+const NOTA_MAX = 280, NOTA_POS = ["auto", "n", "ne", "e", "se", "s", "so", "o", "no"];
+const limpiarNota = v => String(v == null ? "" : v).replace(/\r\n?/g, "\n").trim().slice(0, NOTA_MAX);
+/* la clave del año cuya nota rige en y (null si nunca se escribió una) */
+function notaDecl(n, y){
+  const m = n && n.notaAnio;
+  let k0 = null, ta = -Infinity;
+  if(m) for(const k in m){ const a = +k; if(a <= y && a > ta && typeof m[k] === "string"){ k0 = k; ta = a; } }
+  return k0;
+}
+const notaEn = (n, y) => { const k = notaDecl(n, y == null ? anioAct() : y); return k === null ? "" : n.notaAnio[k]; };
+/* Quita las declaraciones que repiten lo que ya regía (y el mapa, si queda
+   vacío) y deja las claves opcionales de la unidad al final y en orden fijo:
+   así lo guardado en el archivo y lo que se lee al abrirlo son el mismo texto,
+   y al reconectar el archivo no aparece el aviso de que no coincide. */
+function ordenarNotas(n){
+  const m = n.notaAnio;
+  if(m){
+    let ant = "";
+    Object.keys(m).sort((a, b) => a - b).forEach(k => {
+      if(typeof m[k] !== "string" || m[k] === ant) delete m[k]; else ant = m[k];
+    });
+    if(!Object.keys(m).length) delete n.notaAnio;
+  }
+  if(!n.notaAnio || NOTA_POS.indexOf(n.notaPos) < 1) delete n.notaPos;
+  ["justifAnio", "notaAnio", "notaPos"].forEach(k => { if(k in n){ const v = n[k]; delete n[k]; n[k] = v; } });
+}
+/* Escribe la nota de y. Como el nombre: rige desde y en adelante, y si es la
+   misma que venía del año anterior no se declara nada. En un año histórico el
+   siguiente conserva la suya (un año histórico es una foto). solo: true = no
+   pasa al año siguiente («Solo en 2027»), false = sigue, sin dar = como esté. */
+function fijarNota(n, y, texto, solo){
+  const v = limpiarNota(texto), s = anioSig(y), p = anioPrev(y);
+  const ky = String(y), ks = s == null ? null : String(s);
+  if(!n.notaAnio) n.notaAnio = {};
+  const m = n.notaAnio;
+  if(ks !== null && esHistorico(y) && m[ks] == null){
+    const ant = notaEn(n, s);            /* el año siguiente conserva su nota */
+    if(ant !== v) m[ks] = ant;
+  }
+  delete m[ky];
+  if(v !== (p == null ? "" : notaEn(n, p))) m[ky] = v;
+  if(ks !== null){
+    if(solo === true && v !== "" && (m[ks] == null || m[ks] === v)) m[ks] = "";
+    else if(solo === false && m[ks] === "") delete m[ks];
+  }
+  ordenarNotas(n);
+}
 const esNueva = (n, y) => n.desde != null && n.desde !== "" && +n.desde === (y == null ? anioAct() : y) && +n.desde > anioBase();
 function deltaEn(n, y){
   y = (y == null ? anioAct() : y);
@@ -814,6 +869,7 @@ let S = blankState();
 let sel = null;                 /* id del nodo seleccionado */
 let P = {};                       /* id -> {x,y,w,h,d} en coordenadas del diagrama */
 let CAJ = null, LEY = null, RES = null;  /* cajetín, leyenda y cuadro resumen */
+let NOT = null;                          /* globos de las notas del año que se dibuja */
 let BAN = null;                          /* bandas de nivel jerárquico */
 let coordMode = false, coordFrom = null;
 let undoStack = [], redoStack = [], saveTimer = null;
@@ -1189,6 +1245,113 @@ function layout(){
       h: 26 + usados.length*17 + (nota ? 30 : 0) + (crec ? 66 : 0) + (ars.length ? 22 + ars.length*15 : 0),
       rels: usados, nota: nota, areas: ars, crec: crec };
   }
+
+  /* 7. globos de las notas: se ubican donde caben, sin mover ninguna caja */
+  NOT = c.verNotas === false ? null : ubicarNotas();
+}
+/* Texto del globo partido en líneas al ancho que cabe. Se mide con la fuente
+   real (canvas) y un 4% de holgura; cada texto se mide una sola vez. */
+let MED = null, NOTA_MED = Object.create(null), NOTA_NMED = 0;
+function medirNota(t, fs, tw){
+  const k = fs + "|" + tw + "|" + t;
+  if(NOTA_MED[k]) return NOTA_MED[k];
+  if(MED === null){ try { MED = document.createElement("canvas").getContext("2d") || false; } catch(e){ MED = false; } }
+  if(MED) MED.font = `400 ${fs}px "Segoe UI",system-ui,Arial,sans-serif`;
+  const med = s => MED ? MED.measureText(s).width * 1.04 : anchoAprox(s, fs, false);
+  const lin = [];
+  t.split("\n").forEach(par => {
+    let ln = "";
+    par.split(/\s+/).filter(Boolean).forEach(w => {
+      while(w.length > 1 && med(w) > tw){       /* una palabra más ancha que el globo se corta */
+        let i = w.length - 1;
+        while(i > 1 && med(w.slice(0, i)) > tw) i--;
+        if(ln){ lin.push(ln); ln = ""; }
+        lin.push(w.slice(0, i)); w = w.slice(i);
+      }
+      const q = ln ? ln + " " + w : w;
+      if(!ln || med(q) <= tw) ln = q; else { lin.push(ln); ln = w; }
+    });
+    lin.push(ln);
+  });
+  const r = { lin, w: Math.max.apply(null, lin.map(med)) };
+  if(++NOTA_NMED > 400){ NOTA_MED = Object.create(null); NOTA_NMED = 1; }
+  return NOTA_MED[k] = r;
+}
+/* Cada globo prueba posiciones alrededor de su caja, en este orden, y se queda
+   con la primera que no tapa otra caja, otro globo, el cajetín, la simbología
+   ni el cuadro resumen. Si ninguna está libre, con la que menos tapa. Los que
+   tienen posición elegida van primero y no se mueven. */
+const NOTA_ORDEN = ["ne", "e", "n", "se", "o", "no", "s", "so"];
+function ubicarNotas(){
+  const c = S.cfg, y = anioAct(), L = [];
+  Object.keys(P).forEach(id => {
+    const n = S.nodes[id];
+    if(!n || !n.notaAnio) return;
+    const t = notaEn(n, y);
+    if(t) L.push({ id, t, fija: NOTA_POS.indexOf(n.notaPos) > 0 ? n.notaPos : null });
+  });
+  if(!L.length) return null;
+  L.sort((a, b) => (!a.fija) - (!b.fija));
+  const fs = Math.round(c.fs * 8) / 10, lh = fs * 1.25, padX = 7, padY = 5.5, g = 12;
+  const tw = Math.max(96, Math.round(c.w * .84));
+  const obst = Object.keys(P).map(id => P[id]).concat([RES, LEY].filter(Boolean));
+  if(CAJ) obst.push({ x:CAJ.x, y:CAJ.y - 16, w:CAJ.w, h:CAJ.h + 16 });   /* con el subtítulo, que va encima */
+  const tapa = r => {
+    let a = 0;
+    for(let i = 0; i < obst.length; i++){
+      const q = obst[i];
+      const ix = Math.min(r.x + r.w, q.x + q.w + 4) - Math.max(r.x, q.x - 4);
+      if(ix <= 0) continue;
+      const iy = Math.min(r.y + r.h, q.y + q.h + 4) - Math.max(r.y, q.y - 4);
+      if(iy > 0) a += ix * iy;
+    }
+    return a;
+  };
+  const out = [];
+  L.forEach(o => {
+    const p = P[o.id], m = medirNota(o.t, fs, tw);
+    const bw = Math.max(44, m.w + 2*padX), bh = Math.max(22, 2*padY + fs*1.05 + (m.lin.length - 1)*lh);
+    const cx = p.x + p.w/2, cy = p.y + p.h/2;
+    const rect = k => {
+      const x = { n:cx - bw/2, s:cx - bw/2, e:p.x + p.w + g, o:p.x - g - bw,
+        ne:p.x + p.w*.6, se:p.x + p.w*.6, no:p.x + p.w*.4 - bw, so:p.x + p.w*.4 - bw }[k];
+      const yy = { n:p.y - g - bh, ne:p.y - g - bh, no:p.y - g - bh, s:p.y + p.h + g, se:p.y + p.h + g,
+        so:p.y + p.h + g, e:cy - bh/2, o:cy - bh/2 }[k];
+      return { x, y:yy, w:bw, h:bh };
+    };
+    let pos = o.fija, r = pos ? rect(pos) : null;
+    if(!pos){
+      let mejor = Infinity;
+      for(let i = 0; i < NOTA_ORDEN.length; i++){
+        const q = rect(NOTA_ORDEN[i]), a = tapa(q);
+        if(a < mejor){ mejor = a; pos = NOTA_ORDEN[i]; r = q; }
+        if(!a) break;
+      }
+    }
+    const nota = { id:o.id, x:r.x, y:r.y, w:bw, h:bh, lin:m.lin, fs, lh, pt:padY + fs*.92, px:padX, cola:colaNota(pos, r, p) };
+    out.push(nota);
+    obst.push(nota);
+  });
+  return out;
+}
+/* La cola sale del borde del globo que mira a la caja y apunta a su borde. Es
+   un trazo abierto: el relleno tapa el borde del globo en la base y el trazo
+   solo dibuja los dos lados. */
+function colaNota(pos, b, p){
+  const f = v => v.toFixed(1), hw = 5, lim = (v, a, z) => Math.max(a, Math.min(z, v));
+  const cx = p.x + p.w/2, cy = p.y + p.h/2;
+  if(pos === "e" || pos === "o"){
+    const by = lim(cy, b.y + 9, b.y + b.h - 9), ex = pos === "e" ? b.x + 1.2 : b.x + b.w - 1.2;
+    const tx = pos === "e" ? p.x + p.w + 1 : p.x - 1;
+    return `M${f(ex)} ${f(by - hw)} L${f(tx)} ${f(by + 5)} L${f(ex)} ${f(by + hw)}`;
+  }
+  const arriba = pos === "n" || pos === "ne" || pos === "no";
+  const ey = arriba ? b.y + b.h - 1.2 : b.y + 1.2, ty = arriba ? p.y - 1 : p.y + p.h + 1;
+  let bx, tx;
+  if(pos === "n" || pos === "s"){ bx = lim(cx, b.x + 12, b.x + b.w - 12); tx = bx + (arriba ? -6 : 6); }
+  else if(pos === "ne" || pos === "se"){ bx = b.x + 18; tx = b.x + 5; }
+  else { bx = b.x + b.w - 18; tx = b.x + b.w - 5; }
+  return `M${f(bx - hw)} ${f(ey)} L${f(tx)} ${f(ty)} L${f(bx + hw)} ${f(ey)}`;
 }
 /* Filas del cuadro resumen. Las sumas cierran: lo que no cae en el nivel
    de agregación elegido se muestra explícitamente como "otras unidades". */
@@ -1247,7 +1410,7 @@ function bboxNodos(){
 function bboxTotal(){
   const b = bboxNodos();
   let { x, y, x2, y2 } = b;
-  [CAJ, LEY, RES].forEach(r => {
+  [CAJ, LEY, RES].concat(NOT || []).forEach(r => {
     if(!r) return;
     x = Math.min(x, r.x); y = Math.min(y, r.y);
     x2 = Math.max(x2, r.x + r.w); y2 = Math.max(y2, r.y + r.h);
@@ -1400,7 +1563,10 @@ function nodosSVG(){
     if(s.izq) sel2 += selloSVG(p.x + 4, p.y + 4, s.izq, s.izqCls);
     const renom = c.verCrecimiento && anioPrev() != null && renombradaEn(n);
     const mot = motivosCambio(n);
-    const ayuda = mot.length ? `<title>${esc("Marcado por cambios frente a " + anioPrev() + ":\n\u2022 " + mot.join("\n\u2022 "))}</title>` : "";
+    /* la nota va también al pasar el cursor, solo en pantalla: en lo exportado ya está el globo */
+    const nt = vistaPlegada && n.notaAnio ? notaEn(n, anioAct()) : "";
+    const ayuda = mot.length || nt ? `<title>${esc((mot.length ? "Marcado por cambios frente a " + anioPrev() + ":\n\u2022 " + mot.join("\n\u2022 ") : "")
+      + (nt ? (mot.length ? "\n\n" : "") + "Nota: " + nt : ""))}</title>` : "";
     if(vistaPlegada) sel2 += pliegueSVG(id, p);
     out += `<g class="${cls}" data-id="${esc(id)}">` + ayuda
       + `<rect class="bx${nueva ? " nv" : renom ? " rn" : ""}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${c.r}" fill="${esc(fill)}"/>`
@@ -1526,10 +1692,26 @@ function svgCSS(){
 .ban text.bt2{font:600 10px "Segoe UI",system-ui,Arial,sans-serif;fill:${mezcla(c.colTexto,"#ffffff",.28)};
   text-anchor:end;letter-spacing:.4px;text-transform:uppercase}
 .ban text.bt3{font:600 10px "Segoe UI",system-ui,Arial,sans-serif;fill:${mezcla(c.colTexto,"#ffffff",.28)};
-  text-anchor:middle;letter-spacing:.4px}`;
+  text-anchor:middle;letter-spacing:.4px}` + notasCSS();
+}
+/* Colores fijos y claros: el globo se lee igual en pantalla (con tema oscuro o
+   claro), impreso y en lo exportado. Sin globos no agrega nada. */
+function notasCSS(){
+  if(!NOT || !NOT.length) return "";
+  return `
+.nota .nb{fill:#fff6cc;stroke:#a8841f;stroke-width:1.1;stroke-linejoin:round}
+.nota text.nt{font:400 ${NOT[0].fs}px "Segoe UI",system-ui,Arial,sans-serif;fill:#3b3110}`;
+}
+function notasSVG(){
+  if(!NOT) return "";
+  const f = v => v.toFixed(1);
+  return NOT.map(r => `<g class="nota" data-nota="${esc(r.id)}">`
+    + `<rect class="nb" x="${f(r.x)}" y="${f(r.y)}" width="${f(r.w)}" height="${f(r.h)}" rx="6"/><path class="nb" d="${r.cola}"/>`
+    + r.lin.map((l, i) => `<text class="nt" x="${f(r.x + r.px)}" y="${f(r.y + r.pt + i*r.lh)}">${esc(l)}</text>`).join("")
+    + `</g>`).join("");
 }
 function mundoSVG(){
-  return bandasSVG() + lineasSVG() + nodosSVG() + cajetinSVG();
+  return bandasSVG() + lineasSVG() + nodosSVG() + cajetinSVG() + notasSVG();
 }
 function renderCanvas(){ conIndice(dibujarLienzo); }
 function dibujarLienzo(){
@@ -1579,8 +1761,8 @@ function pintarHud(){
    de la pantalla se guarda y se devuelve: si no, el clic y las flechas usarían
    la del archivo exportado. */
 function conGeometria(fn){
-  const g = [P, CAJ, LEY, RES, BAN, OCU, OCN];
-  try { return fn(); } finally { [P, CAJ, LEY, RES, BAN, OCU, OCN] = g; }
+  const g = [P, CAJ, LEY, RES, BAN, OCU, OCN, NOT];
+  try { return fn(); } finally { [P, CAJ, LEY, RES, BAN, OCU, OCN, NOT] = g; }
 }
 function svgString(){ return conGeometria(() => conIndice(svgTexto)); }
 function svgTexto(){
@@ -1800,6 +1982,7 @@ function panelUnidad(){
     ${ reas.length ? `<p class="hint" style="margin:0 0 6px">Reasignaciones: ${reas.map(a =>
         `<b>${a}</b> → ${esc(nomAnio((S.nodes[n.parentAnio[String(a)]]||{})) || "?")}`).join(" · ")}
       ${ reas.indexOf(anioAct()) >= 0 ? `<button class="b" id="btNoReas" style="margin-top:4px;padding:2px 6px">Anular la reasignación de ${anioAct()}</button>` : "" }</p>` : "" }
+    ${ notaPanelHTML(n) }
     <details class="avz" id="ndAvz"${avanzadoAbierto ? " open" : ""}><summary>Avanzado <em>· banda, escalonado, colores, funciones</em>${
       enUso ? ` <span class="badge">${enUso} en uso</span>` : ""}</summary><div class="avzc">
     ${ (t.arbol && n.parent) ? `<div class="f"><label>Altura (banda)</label><select id="fBanda">${
@@ -1872,12 +2055,60 @@ function panelUnidad(){
   };
   $("#fColor").oninput = e => { n.color = e.target.value; autosave(); renderCanvas(); renderAudit(); };
   if($("#btNoColor")) $("#btNoColor").onclick = () => { snap(); n.color = ""; refresh(); };
+  const fNota = $("#fNota");
+  if(fNota) fNota.oninput = () => { fijarNota(n, anioAct(), fNota.value); pintarNotaInfo(n); autosave(); renderCanvas(); };
+  /* cada clic en «Solo en» y cada posición es su propio Ctrl+Z */
+  if($("#fNotaSolo")) $("#fNotaSolo").onchange = e => {
+    snap(); fijarNota(n, anioAct(), notaEn(n, anioAct()), e.target.checked); pintarNotaInfo(n); autosave(); renderCanvas();
+  };
+  if($("#fNotaPos")) $("#fNotaPos").onchange = e => { snap(); n.notaPos = e.target.value; ordenarNotas(n); autosave(); renderCanvas(); };
+  pintarNotaInfo(n);
   $("#btUp").onclick = () => mover(-1);
   $("#btDown").onclick = () => mover(1);
   $("#btDup").onclick = duplicar;
   if($("#btPlegar")) $("#btPlegar").onclick = () => plegar(sel, !PLEG[sel]);
   if($("#btExpArea")) $("#btExpArea").onclick = () => dialogoExportar({ area: sel });
   $("#btDel").onclick = borrar;
+}
+/* Ficha de la unidad: la nota del año que se ve y la posición de su globo */
+const NOTA_NOM = { auto:"Automática (donde no tape nada)", n:"Arriba", ne:"Arriba a la derecha", e:"Derecha",
+  se:"Abajo a la derecha", s:"Abajo", so:"Abajo a la izquierda", o:"Izquierda", no:"Arriba a la izquierda" };
+function notaPanelHTML(n){
+  const y = anioAct(), s = anioSig(y), pos = NOTA_POS.indexOf(n.notaPos) > 0 ? n.notaPos : "auto";
+  return `<div class="f wide"><label for="fNota">Nota (aclaración)${aniosOrd().length > 1 ? " en " + y : ""}</label>
+      <textarea id="fNota" rows="2" maxlength="${NOTA_MAX}" placeholder="Opcional: sale en un globo junto a la caja, también en el PDF">${esc(notaEn(n, y))}</textarea>
+      <p class="hint" id="fNotaInfo" style="margin:3px 0 0"></p></div>
+    ${ s != null ? `<div class="f chk"><input type="checkbox" id="fNotaSolo"><label for="fNotaSolo" id="fNotaSoloLb"></label></div>` : "" }
+    <div class="f"><label for="fNotaPos">Posición del globo</label><select id="fNotaPos">${
+      NOTA_POS.map(k => `<option value="${k}"${k === pos ? " selected" : ""}>${NOTA_NOM[k]}</option>`).join("")}</select></div>`;
+}
+/* Lo que dice bajo la nota (y el estado de «Solo en»): se repinta al escribir
+   sin rehacer el panel, para no perder el foco */
+function pintarNotaInfo(n){
+  const info = $("#fNotaInfo"), ta = $("#fNota");
+  if(!info || !ta) return;
+  const A = aniosOrd(), y = anioAct(), s = anioSig(y), p = anioPrev(y);
+  const v = notaEn(n, y), k = notaDecl(n, y), desde = k === null ? null : +k;
+  const L = [ta.value.length + "/" + NOTA_MAX];
+  if(v && desde < y) L.push("Viene de " + desde + ": si la cambias aquí, rige desde " + y);
+  else if(!v && p != null && notaEn(n, p)) L.push("En " + p + " tenía nota; desde " + y + " ya no lleva");
+  if(v && A.length > 1){
+    const en = A.filter(a => notaDecl(n, a) === k);
+    L.push(en.length === 1 ? "Se ve solo en " + en[0] : "Se ve de " + en[0] + " a " + en[en.length - 1]);
+  }
+  if(S.cfg.verNotas === false) L.push("Las notas están ocultas: actívalas en Organigrama \u203a Presentación");
+  info.textContent = L.join(" \u00b7 ");
+  const cb = $("#fNotaSolo"), lb = $("#fNotaSoloLb");
+  if(cb && lb && s != null){
+    const sigue = !!v && notaDecl(n, s) === k, propia = !!v && !sigue && notaEn(n, s) !== "";
+    cb.checked = !!v && !sigue;
+    cb.disabled = !v || propia || (esHistorico(y) && !sigue);
+    lb.textContent = (v && desde < y ? "Termina en " : "Solo en ") + y + " (no pasa a " + s + ")";
+    lb.title = cb.title = propia ? s + " tiene su propia nota" : esHistorico(y) && v && !sigue
+      ? "Un año histórico es una foto: su nota no pasa a " + s : "";
+  }
+  const ps = $("#fNotaPos");
+  if(ps) ps.disabled = !v && !n.notaPos;
 }
 function opcionesBanda(n, p){
   const c = S.cfg;
@@ -2036,6 +2267,7 @@ function renderPres(){
     <div class="f"><label>Paso del escalonado</label><input type="number" id="pDes" min="8" max="60" step="2" value="${esc(c.pasoDesnivel)}"></div>
     <div class="f"><label>Tamaño de letra</label><input type="number" id="pFS" min="8" max="20" step=".5" value="${esc(c.fs)}"></div>
     <div class="f chk"><input type="checkbox" id="pTitular"${c.verTitular?" checked":""}><label>Mostrar titular / cargo</label></div>
+    <div class="f chk"><input type="checkbox" id="pNotas"${c.verNotas !== false ? " checked" : ""}><label for="pNotas">Mostrar notas (globos de aclaración)</label></div>
     <div class="f chk"><input type="checkbox" id="pFun"${c.verFunciones?" checked":""}><label>Mostrar funciones (organigrama funcional)</label></div>
     <div class="f chk"><input type="checkbox" id="pTint"${c.tintarStaff?" checked":""}><label>Tono distinto en asesorías</label></div>
     <div class="f chk"><input type="checkbox" id="pBan"${c.verBandas?" checked":""}><label>Rotular las bandas de nivel</label></div>
@@ -2058,6 +2290,8 @@ function renderPres(){
   bind("#pFS", v => { c.fs = v; c.fsc = Math.max(8, v - 2); });
   bind("#pTitular", v => c.verTitular = v); bind("#pFun", v => c.verFunciones = v);
   bind("#pTint", v => c.tintarStaff = v);
+  /* solo se guarda apagado: los archivos de antes (sin la clave) muestran las notas */
+  bind("#pNotas", v => { if(v) delete c.verNotas; else c.verNotas = false; });
   $("#pBan").onchange = e => { c.verBandas = e.target.checked; refresh(); };
   document.querySelectorAll("[data-banda]").forEach(inp => inp.oninput = () => {
     c.bandas[+inp.dataset.banda] = inp.value; autosave(); renderCanvas(); renderNode(); renderAudit();
@@ -2209,7 +2443,7 @@ async function quitarAnioActual(){
   const usan = Object.values(S.nodes).filter(n =>
     +n.desde === y || +n.hasta === y || (n.plazasAnio||{})[String(y)] != null
     || (n.parentAnio||{})[String(y)] != null || (n.tituloAnio||{})[String(y)] != null
-    || (n.justifAnio||{})[String(y)] != null).length;
+    || (n.justifAnio||{})[String(y)] != null || (n.notaAnio||{})[String(y)] != null).length;
   const quedan = A.filter(a => a !== y);
   /* Lo que solo existía en el año que se quita se elimina. Si no, al borrarle
      desde/hasta pasaría a existir en todos los años. */
@@ -2255,6 +2489,12 @@ async function quitarAnioActual(){
       if(n.tituloAnio) Object.keys(n.tituloAnio).forEach(k => { if(+k <= nb) delete n.tituloAnio[k]; });
       /* la justificación de nb explicaba el cambio desde el año que se quita */
       if(n.justifAnio) Object.keys(n.justifAnio).forEach(k => { if(+k <= nb) delete n.justifAnio[k]; });
+      /* la nota que rige en nb queda declarada en nb, que pasa a ser el primero */
+      if(n.notaAnio){
+        const v = notaEn(n, nb);
+        Object.keys(n.notaAnio).forEach(k => { if(+k <= nb) delete n.notaAnio[k]; });
+        if(v) n.notaAnio[String(nb)] = v;
+      }
     });
   }
   Object.values(S.nodes).forEach(n => {
@@ -2268,6 +2508,7 @@ async function quitarAnioActual(){
     if(n.parentAnio) delete n.parentAnio[String(y)];
     if(n.tituloAnio) delete n.tituloAnio[String(y)];
     if(n.justifAnio){ delete n.justifAnio[String(y)]; if(!Object.keys(n.justifAnio).length) delete n.justifAnio; }
+    if(n.notaAnio){ delete n.notaAnio[String(y)]; ordenarNotas(n); }
   });
   S.cfg.anios = quedan;
   if(quedan.indexOf(+S.cfg.anioVigente) < 0) S.cfg.anioVigente = quedan[0];
@@ -2301,6 +2542,10 @@ function partirDeEsteAnio(){
         titulo: tituloEn(n, y), personas: plazasEn(n, y), desde:null, hasta:null,
         plazasAnio:{}, parentAnio:{}, tituloAnio:{} });
       delete nuevos[id].justifAnio;     /* un solo año: no hay cambio que justificar */
+      delete nuevos[id].notaAnio;       /* la nota que rige ese año pasa como la del único año */
+      const nt = notaEn(n, y);
+      if(nt) nuevos[id].notaAnio = { [String(y)]: nt };
+      ordenarNotas(nuevos[id]);
     });
     S.nodes = nuevos;
     S.rel = S.rel.filter(r => S.nodes[r.a] && S.nodes[r.b]);
@@ -2576,6 +2821,8 @@ function duplicar(){
   S.nodes[id] = Object.assign(clone(o), { id, ord:o.ord + .5,
     desde: y > anioBase() ? y : o.desde, hasta: esHistorico(y) ? y : o.hasta });
   delete S.nodes[id].justifAnio;        /* la justificación es del cargo original, no de la copia */
+  delete S.nodes[id].notaAnio;          /* y la nota también: aclara ese cargo, la copia nace sin globo */
+  delete S.nodes[id].notaPos;
   normalizarOrden(o.parent);
   sel = id; refresh();
 }
@@ -2923,6 +3170,7 @@ function fijarJustif(n, y, v){
   }
   if(!n.justifAnio) n.justifAnio = {};
   n.justifAnio[String(y)] = v;
+  ordenarNotas(n);                     /* mismo orden de claves que al abrir el archivo */
 }
 /* Área de una unidad en un año: el área de color que la contiene; sin color,
    la unidad de primer nivel de la que depende (el órgano máximo es su propia área) */
@@ -3369,17 +3617,17 @@ function armarLibro(){
     return [prof[id] + 1, AR[id], nomR(id), (TIPOS[n.tipo] || { nom:n.tipo }).nom,
       ref[id] !== y ? "(no existe en " + y + ")" : pj && pj !== id ? tituloEn(S.nodes[pj], y) || "(sin nombre)" : "—",
       (n.categoria || "").trim(), n.desde != null && n.desde !== "" ? +n.desde : A[0], n.hasta != null && n.hasta !== "" ? +n.hasta : null]
-      .concat(A.map(a => ({ v:visibleEn(id, a) ? plazasEn(n, a) : null, s:XS.ent })), [n.titular || ""]);
+      .concat(A.map(a => ({ v:visibleEn(id, a) ? plazasEn(n, a) : null, s:XS.ent })), [n.titular || "", visibleEn(id, y) ? notaEn(n, y) : ""]);
   });
   const sumas = A.map((a, i) => filasP.reduce((t, f) => t + (f[c0 + i].v || 0), 0));
   const totP = [{ v:"Total (filas visibles)", s:XS.totR }].concat(Array(c0 - 1).fill({ v:null, s:XS.totR }),
-    A.map((a, i) => ({ f:`SUBTOTAL(109,${xlCol(c0 + i)}5:${xlCol(c0 + i)}${fin})`, v:sumas[i], s:XS.totN })), [{ v:null, s:XS.totR }]);
-  const hPlant = { nombre:"Plantilla", congelar:4, filtro:`A4:${xlCol(c0 + A.length)}${fin}`,
-    anchos:[7, 24, 34, 20, 30, 18, 9, 9].concat(A.map(() => 13), [28]),
+    A.map((a, i) => ({ f:`SUBTOTAL(109,${xlCol(c0 + i)}5:${xlCol(c0 + i)}${fin})`, v:sumas[i], s:XS.totN })), [{ v:null, s:XS.totR }, { v:null, s:XS.totR }]);
+  const hPlant = { nombre:"Plantilla", congelar:4, filtro:`A4:${xlCol(c0 + A.length + 1)}${fin}`,
+    anchos:[7, 24, 34, 20, 30, 18, 9, 9].concat(A.map(() => 13), [28, 44]),
     filas:cab(`Una fila por unidad que existe en algún año del plan (${orden.length}). Nombre y «Depende de» de ${y}; la que no existe en ${y} lleva el nombre de su último año. `
-      + "Personas en blanco: la unidad no existe ese año o no tiene el dato. El total respeta los filtros.")
+      + "Personas en blanco: la unidad no existe ese año o no tiene el dato. El total respeta los filtros. La nota es la que rige en " + y + ".")
       .concat([enc(["Nivel", "Área", "Unidad", "Tipo", "Depende de (" + y + ")", "Categoría de cargo", "Existe desde", "Existe hasta"]
-        .concat(A.map(a => "Personas " + a + rot(a)), ["Titular"]))], filasP.length ? filasP : [[]], [totP]) };
+        .concat(A.map(a => "Personas " + a + rot(a)), ["Titular", "Nota (" + y + ")"]))], filasP.length ? filasP : [[]], [totP]) };
   /* ---- Resumen: SUMIFS sobre la Plantilla (Excel compara sin mayúsculas: se agrupa igual) ---- */
   const grupos = col => { const G = [], ix = {};
     filasP.forEach(f => { const k = f[col].toLowerCase();
@@ -4028,6 +4276,9 @@ function initEventos(){
     if(ev.button !== 0) return;
     const plg = ev.target && ev.target.closest ? ev.target.closest("[data-plg]") : null;
     if(plg && !coordMode){ ev.preventDefault(); const pid = plg.getAttribute("data-plg"); plegar(pid, !PLEG[pid]); return; }
+    /* clic en un globo: elige su unidad (sin arrastre) */
+    const gn = !coordMode && ev.target && ev.target.closest ? ev.target.closest("[data-nota]") : null;
+    if(gn && S.nodes[gn.getAttribute("data-nota")]){ ev.preventDefault(); seleccionar(gn.getAttribute("data-nota")); return; }
     const pt = aMundo(ev), id = nodoEn(pt);
     if(coordMode){
       if(!id) return;
@@ -4080,6 +4331,12 @@ function initEventos(){
   });
   svg.addEventListener("dblclick", ev => {
     if(ev.target && ev.target.closest && ev.target.closest("[data-plg]")) return;
+    const gn = ev.target && ev.target.closest ? ev.target.closest("[data-nota]") : null;
+    if(gn && S.nodes[gn.getAttribute("data-nota")]){     /* doble clic en un globo: a escribir la nota */
+      seleccionar(gn.getAttribute("data-nota"));
+      const f = $("#fNota"); if(f){ f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+      return;
+    }
     const id = nodoEn(aMundo(ev));
     if(!id) return;
     seleccionar(id);
@@ -4854,6 +5111,12 @@ function sanearEstado(d){
       const v = o.justifAnio[a];
       if(esAnio(a) && typeof v === "string" && v.trim()) (n.justifAnio || (n.justifAnio = {}))[a] = v.slice(0, JUSTIF_MAX);
     });
+    /* nota del año (globo): solo texto, con tope; "" termina la de un año anterior */
+    if(obj(o.notaAnio)) Object.keys(o.notaAnio).forEach(a => {
+      const v = o.notaAnio[a];
+      if(esAnio(a) && typeof v === "string") (n.notaAnio || (n.notaAnio = {}))[a] = limpiarNota(v);
+    });
+    if(n.notaAnio && typeof o.notaPos === "string" && NOTA_POS.indexOf(o.notaPos) > 0) n.notaPos = o.notaPos;
     if(k !== root && obj(o.parentAnio)) Object.keys(o.parentAnio).forEach(a => {
       const v = o.parentAnio[a];
       if(esAnio(a) && existe(v) && v !== k) n.parentAnio[a] = v;
@@ -4881,6 +5144,7 @@ function sanearEstado(d){
     .filter(v => v !== null).map(Math.round).filter((v, i, a) => a.indexOf(v) === i);
   cfg.anios = A.length ? A : c0.anios;
   cfg.anioVigente = numero(dc.anioVigente, null);
+  if(dc.verNotas === false) cfg.verNotas = false;     /* sin la clave: se muestran */
 
   /* coordinación: los dos extremos deben existir; sin tipo es la de siempre */
   const rel = (Array.isArray(d.rel) ? d.rel : []).filter(r => obj(r) && existe(r.a) && existe(r.b)
