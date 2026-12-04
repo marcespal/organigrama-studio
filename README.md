@@ -232,6 +232,10 @@ junto a la caja, con una colita que apunta a ella. Sale en pantalla y en todo lo
   dibujo crece para que nada se corte en el PNG, el SVG, el PDF, el área exportada o la diapositiva 16:9.
 - **Mostrar notas** (pestaña *Organigrama*, Presentación) apaga todos los globos, en pantalla y en
   lo exportado. Los archivos de antes se abren con las notas a la vista.
+- El botón **Notas** de la barra superior (junto al zoom) hace lo mismo con un clic: muestra u oculta
+  los globos en pantalla y en lo exportado (PDF, PNG, SVG y 16:9), por ejemplo para imprimir una
+  versión sin notas. No borra nada: las notas siguen guardadas y el Excel conserva la columna de notas.
+  Indica cuántas notas hay en el año que se ve y se puede deshacer.
 - En una **rama plegada** los globos de las cajas ocultas no se ven en pantalla; lo exportado sale
   completo, con todos.
 - En **Excel (.xlsx)** la hoja Plantilla trae al final la columna *Nota (año)* con la nota que rige

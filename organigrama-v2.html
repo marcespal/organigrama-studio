@@ -44,6 +44,7 @@ button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit
 button.b{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 9px;cursor:pointer;white-space:nowrap}
 button.b:hover{background:var(--accent-soft);border-color:var(--accent)}
 button.b:disabled{opacity:.4;cursor:default;background:var(--panel);border-color:var(--line)}
+#btNotas[aria-pressed="false"]{border-style:dashed;color:var(--ink-soft);background:transparent}
 button.b.on{background:var(--accent);border-color:var(--accent);color:#fff}
 select.b{padding:4px 5px}
 #zoomLbl{min-width:44px;text-align:center;color:var(--ink-soft)}
@@ -350,6 +351,7 @@ html[data-theme="dark"] .t-jefe,html[data-theme="dark"] .t-nombre{background:#2a
       <button class="b" id="btZoomOut" title="Alejar">&minus;</button>
       <span id="zoomLbl">100%</span>
       <button class="b" id="btZoomIn" title="Acercar">+</button>
+      <button class="b" id="btNotas" aria-pressed="true" title="Mostrar u ocultar los globos de nota. Lo que ves es lo que sale en PDF, PNG, SVG y 16:9 (las notas no se borran)">Notas: visibles</button>
       <button class="b" id="btDesplegar" hidden title="Volver a mostrar todas las ramas plegadas">Desplegar todo</button>
     </div>
     <div class="tb" id="tbBusca" role="search">
@@ -1714,6 +1716,24 @@ function mundoSVG(){
   return bandasSVG() + lineasSVG() + nodosSVG() + cajetinSVG() + notasSVG();
 }
 function renderCanvas(){ conIndice(dibujarLienzo); }
+/* Botón «Notas» de la barra: texto, estado y conteo de globos del año que se ve */
+function pintarBtNotas(){
+  const b = $("#btNotas"); if(!b) return;
+  const vis = S.cfg.verNotas !== false, y = anioAct();
+  let k = 0;
+  Object.keys(P).forEach(id => { const n = S.nodes[id]; if(n && n.notaAnio && notaEn(n, y)) k++; });
+  const t = "Notas: " + (vis ? "visibles" : "ocultas") + (k ? " (" + k + ")" : "");
+  if(b.textContent !== t) b.textContent = t;
+  b.setAttribute("aria-pressed", vis ? "true" : "false");
+}
+function alternarNotas(){
+  snap();
+  if(S.cfg.verNotas === false) delete S.cfg.verNotas; else S.cfg.verNotas = false;
+  const vis = S.cfg.verNotas !== false;
+  autosave(); renderCanvas(); renderAudit(); botonesDeshacer();
+  if($("#pNotas")) $("#pNotas").checked = vis;
+  avisar(vis ? "Notas visibles" : "Notas ocultas: no salen en pantalla ni en el PDF");
+}
 function dibujarLienzo(){
   vistaPlegada = true;              /* solo la pantalla respeta las ramas plegadas */
   try {
@@ -1723,6 +1743,7 @@ function dibujarLienzo(){
     aplicarVista();
     $("#world").innerHTML = mundoSVG();
     pintarHud();
+    pintarBtNotas();
     pintarBusqueda(true);
     const bd = $("#btDesplegar");
     if(bd) bd.hidden = !(OCN && Object.keys(OCN).length);
@@ -2096,7 +2117,7 @@ function pintarNotaInfo(n){
     const en = A.filter(a => notaDecl(n, a) === k);
     L.push(en.length === 1 ? "Se ve solo en " + en[0] : "Se ve de " + en[0] + " a " + en[en.length - 1]);
   }
-  if(S.cfg.verNotas === false) L.push("Las notas están ocultas: actívalas en Organigrama \u203a Presentación");
+  if(S.cfg.verNotas === false) L.push("Las notas están ocultas: actívalas con el botón «Notas» de la barra o en Organigrama \u203a Presentación");
   info.textContent = L.join(" \u00b7 ");
   const cb = $("#fNotaSolo"), lb = $("#fNotaSoloLb");
   if(cb && lb && s != null){
@@ -5480,6 +5501,7 @@ function init(){
   $("#btRedo").onclick = redo;
   $("#btFit").onclick = fitView;
   $("#btZoomIn").onclick = () => zoomTo(S.view.z * 1.15);
+  $("#btNotas").onclick = alternarNotas;
   $("#btZoomOut").onclick = () => zoomTo(S.view.z * .87);
   $("#btCoord").onclick = () => setCoord(!coordMode);
   $("#btGuia").onclick = () => mostrarPestana("normativa", true);   /* la revisión; las reglas, desde ahí */
